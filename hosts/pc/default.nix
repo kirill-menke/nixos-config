@@ -14,7 +14,7 @@
     ./gpu.nix # the GTX 1080 Ti and the iGPU
     ./diagnostics.nix # what a hard freeze leaves on disk
     ./wake-on-lan.nix # what may wake it from suspend
-    ./iphone.nix # Bluetooth keyboard/mouse for the iPhone, AirPlay mirroring
+    ./iphone.nix # Bluetooth keyboard/mouse for the iPhone, AirPlay mirroring, text to the clipboard
     ./tv.nix # films on the LG C4: play, celluloid-auto, tv, the NAS library
     ./paperless.nix # the NAS's Paperless documents as files: /mnt/paperless
     ./photos.nix # the NAS's photo archive, read-write: /mnt/photos

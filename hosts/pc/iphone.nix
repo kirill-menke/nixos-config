@@ -1,10 +1,16 @@
 #
 # The work iPhone: the PC's keyboard and mouse type on it over Bluetooth
 # (Super+I, iphone-hid), and it mirrors its screen to the PC over AirPlay
-# (UxPlay, the `iphone` command). Not over USB: the company MDM forbids host
-# pairing and app installs.
+# (UxPlay, the `iphone` command), and it sends text to the PC's clipboard over
+# the LAN (phone-text, http://<PC>:8765 in Safari or a Shortcut). Not over USB:
+# the company MDM forbids host pairing and app installs.
 #
-{ config, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
 let
   # Super+I bridge: the PC's keyboard and mouse become a Bluetooth HID
@@ -22,6 +28,12 @@ let
       "F722"
     ];
   } (builtins.readFile ./iphone-hid.py);
+
+  # Text from the iPhone to the clipboard (see the docstring in the script).
+  phone-text = pkgs.writers.writePython3Bin "phone-text" {
+    flakeIgnore = [ "E501" ];
+  } (builtins.readFile ./phone-text.py);
+  phoneTextPort = 8765;
 in
 {
   hardware.bluetooth = {
@@ -75,6 +87,7 @@ in
 
   # 7000/7001/7100 TCP + 6000/6001/7011 UDP: UxPlay AirPlay mirroring, which
   # uses these fixed ports only when started with `-p` (default is random).
+  # phoneTextPort TCP: phone-text, below.
   # Scoped to the wired LAN interface rather than opened globally.
   # (Interface-scoped rather than `extraInputRules`, which is nftables-only and
   # this host still uses the iptables backend.)
@@ -83,6 +96,7 @@ in
       7000
       7001
       7100
+      phoneTextPort
     ];
     allowedUDPPorts = [
       6000
@@ -91,7 +105,32 @@ in
     ];
   };
 
-  home-manager.users.kirill = {
+  home-manager.users.kirill = hm: {
+    # Receives text from the work iPhone; needs the session's Wayland display
+    # for wl-copy and its D-Bus for notifications.
+    systemd.user.services.phone-text = {
+      Unit = {
+        Description = "Text from the work iPhone to the clipboard (LAN, port ${toString phoneTextPort})";
+        After = [ hm.config.wayland.systemd.target ];
+        PartOf = [ hm.config.wayland.systemd.target ];
+      };
+      Service = {
+        ExecStart = "${phone-text}/bin/phone-text";
+        Environment = [
+          "PHONE_TEXT_PORT=${toString phoneTextPort}"
+          "PATH=${
+            lib.makeBinPath [
+              pkgs.wl-clipboard
+              pkgs.libnotify
+            ]
+          }"
+        ];
+        Restart = "on-failure";
+        RestartSec = 3;
+      };
+      Install.WantedBy = [ hm.config.wayland.systemd.target ];
+    };
+
     home.packages = with pkgs; [
       # AirPlay receiver: mirrors the work iPhone (Control Center ->
       # Bildschirmsynchronisierung). Run as `uxplay -p` (the `iphone` alias
