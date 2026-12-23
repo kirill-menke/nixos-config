@@ -1,6 +1,7 @@
 #
-# Automated acquisition: Prowlarr feeds indexers to Sonarr (TV) and Radarr
-# (film), which drive qBittorrent and then import into the Jellyfin library.
+# Automated acquisition: Prowlarr feeds indexers to Sonarr (TV), Radarr
+# (film) and Lidarr (music), which drive qBittorrent and then import into the
+# Jellyfin library.
 #
 # Why this shape:
 #
@@ -26,7 +27,7 @@
 #
 { config, lib, pkgs, ... }:
 let
-  inherit (config.nas) downloadRoot secretsDir;
+  inherit (config.nas) downloadRoot mediaRoot secretsDir;
 
   ports = {
     qbitWebUI = 8080;
@@ -110,6 +111,9 @@ in
     "d ${downloadRoot}             2775 qbittorrent users -"
     "d ${downloadRoot}/incomplete  2775 qbittorrent users -"
     "d ${downloadRoot}/complete    2775 qbittorrent users -"
+    # Lidarr's root folder and Jellyfin's "Music" library. Beside the
+    # hand-placed Music.Surround, which Lidarr must never rename or upgrade.
+    "d ${mediaRoot}/music/Library  2775 jellyfin users -"
   ];
 
   # qBittorrent.conf holds the WebUI API key in clear (and the password hash,
@@ -133,7 +137,7 @@ in
   #
   # qBittorrent needs it too: not for the library, but so files it creates
   # under downloadRoot stay readable to the *arr users that hardlink them.
-  users.users = lib.genAttrs [ "sonarr" "radarr" "qbittorrent" ] (_: {
+  users.users = lib.genAttrs [ "sonarr" "radarr" "lidarr" "qbittorrent" ] (_: {
     extraGroups = [ "users" ];
   });
 
@@ -144,7 +148,7 @@ in
   # files, every night, with "Permission denied". 0002 makes new folders 2775
   # and files 664, which is the library's rule anyway.
   systemd.services = lib.mkMerge [
-    (lib.genAttrs [ "sonarr" "radarr" "qbittorrent" ] (_: {
+    (lib.genAttrs [ "sonarr" "radarr" "lidarr" "qbittorrent" ] (_: {
       serviceConfig.UMask = lib.mkForce "0002";
     }))
 
@@ -221,6 +225,17 @@ in
   };
 
   services.radarr = {
+    enable = true;
+    openFirewall = false;
+  };
+
+  #############################################################################
+  # Music
+  #############################################################################
+
+  # Tailnet-only like the others (:8686). VibeSpin's spin-api adds albums here;
+  # root folder, profiles and the qBittorrent client are runtime state.
+  services.lidarr = {
     enable = true;
     openFirewall = false;
   };
