@@ -113,6 +113,9 @@ in
     "d ${downloadRoot}/complete    2775 qbittorrent users -"
     # Lidarr's root folder and Jellyfin's "Music" library. Beside the
     # hand-placed Music.Surround, which Lidarr must never rename or upgrade.
+    # music/ itself is listed because tmpfiles refuses to create anything below
+    # a directory whose owner differs from its parent's (it was root's).
+    "d ${mediaRoot}/music          2775 jellyfin users -"
     "d ${mediaRoot}/music/Library  2775 jellyfin users -"
   ];
 
