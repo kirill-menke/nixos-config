@@ -50,6 +50,7 @@
     ./vaultwarden.nix
     ./vibereel-phone.nix
     ./vibereel-web.nix
+    ./vibespin.nix
     ./vpn.nix
     ./wake-pc.nix
     ./whatsapp.nix

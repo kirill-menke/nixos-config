@@ -304,6 +304,7 @@
         "reel-api": "reel-api",
         "sops-nix": "sops-nix",
         "spicetify-nix": "spicetify-nix",
+        "spin-api": "spin-api",
         "vpn-confinement": "vpn-confinement"
       }
     },
@@ -362,6 +363,23 @@
         "owner": "Gerg-L",
         "repo": "spicetify-nix",
         "type": "github"
+      }
+    },
+    "spin-api": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1798068372,
+        "narHash": "sha256-IwCBQAupkJVNvtRtp+Kx7noFjh7mEJRJD7p0h4wpxfM=",
+        "path": "/home/kirill/Documents/projects/vibe-spin/backend",
+        "type": "path"
+      },
+      "original": {
+        "path": "/home/kirill/Documents/projects/vibe-spin/backend",
+        "type": "path"
       }
     },
     "systems": {
