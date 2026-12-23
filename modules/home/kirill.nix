@@ -140,11 +140,9 @@ let
         (wrapAs "claude-bedrock" "${claudeCode}/bin/claude" claudeBedrockArgs)
       ];
 
-  # stablyai orca ADE, with two asar patches:
-  # - Alt+Up/Down scroll a terminal pane one line, like kitty (local change).
-  # - The pet gets a speech bubble showing the feed of whichever installed
-  #   plugin declares a `pet-feed` command.
-  # Each patcher fails the build if its anchors stop matching after an Orca bump.
+  # stablyai orca ADE, with one asar patch: Alt+Up/Down scroll a terminal pane
+  # one line, like kitty (local change). The patcher fails the build if its
+  # anchors stop matching after an Orca bump.
   # A panel reaches its own worker natively since 1.4.248 (orca.plugin.request
   # in the panel, orca.panels.handle in the worker), so the commands.invoke
   # backport of stablyai/orca#25256 is gone.
@@ -164,7 +162,6 @@ let
     nativeBuildInputs = old.nativeBuildInputs ++ [ pkgs.python3 ];
     postInstall = (old.postInstall or "") + ''
       python3 ${../../patches/orca-terminal-alt-arrow-scroll.py} $out/lib/Orca/resources/app.asar
-      python3 ${../../patches/orca-pet-speech-bubble.py} $out/lib/Orca/resources/app.asar
     '';
     postFixup = (old.postFixup or "") + ''
       grep -aqF "makeCWrapper '$out/lib/Orca/orca-ide'" $out/bin/orca-ide
