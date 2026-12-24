@@ -372,8 +372,8 @@
         ]
       },
       "locked": {
-        "lastModified": 1798112332,
-        "narHash": "sha256-b4eVXdd6bQ9DZgW9xu0k6t6+FLzm4w72uAsTruj5eD4=",
+        "lastModified": 1798113521,
+        "narHash": "sha256-6Co47XxkdrYRrPKm1wghryPHsoEmBr1DeRm5sozFA9U=",
         "path": "/home/kirill/Documents/projects/vibe-spin/backend",
         "type": "path"
       },
