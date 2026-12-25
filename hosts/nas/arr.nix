@@ -25,7 +25,7 @@
 # that watcher fires on Sonarr's imports exactly as it does on manual copies.
 # Two subtitle fetchers would fight over the same .srt paths.
 #
-{ config, lib, pkgs, ... }:
+{ config, inputs, lib, pkgs, ... }:
 let
   inherit (config.nas) downloadRoot mediaRoot secretsDir;
 
@@ -224,6 +224,9 @@ in
 
   services.sonarr = {
     enable = true;
+    # Held on 4: Sonarr 5 is a beta, needs a web login, and cannot go back to 4
+    # without a v4 backup. Before dropping this, take a fresh backup in Sonarr.
+    package = inputs.nixpkgs-sonarr4.legacyPackages.${pkgs.stdenv.hostPlatform.system}.sonarr;
     openFirewall = false;
   };
 

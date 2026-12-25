@@ -3,6 +3,12 @@
 
   inputs = {
     nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
+
+    # Sonarr 4 only (hosts/nas/arr.nix): nixpkgs moved to the Sonarr 5 beta,
+    # which migrates its database one way. A fixed rev, so `nix flake update`
+    # leaves it alone; drop this input once Sonarr 5 is stable.
+    nixpkgs-sonarr4.url = "github:nixos/nixpkgs/04906337b6d53e8bb0eaf0470ae9f070a4d4eb55";
+
     spicetify-nix = {
       url = "github:Gerg-L/spicetify-nix";
       inputs.nixpkgs.follows = "nixpkgs";
