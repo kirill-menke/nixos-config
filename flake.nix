@@ -41,6 +41,13 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    # VibeSpin's backend (spin-api: discovery, podcasts, Lidarr requests), in the
+    # private vibe-spin repo; path: for the same reason as reel-api.
+    spin-api = {
+      url = "path:/home/kirill/Documents/projects/vibe-spin/backend";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     # Network-namespace VPN confinement for the NAS: puts qBittorrent behind
     # ProtonVPN (see hosts/nas/vpn.nix). No nixpkgs input to follow.
     vpn-confinement.url = "github:Maroka-chan/VPN-Confinement";

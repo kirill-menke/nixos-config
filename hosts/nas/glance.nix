@@ -133,6 +133,7 @@ in
                         (link "Jellyfin" "http://${host}:8096" "di:jellyfin")
                         (link "Immich" "https://${host}:2443" "di:immich")
                         (link "VibeReel" "https://${host}:9443" "mdi:movie-open-play")
+                        (link "VibeSpin" "https://${host}:13443" "mdi:music-circle")
                       ];
                     }
                     {
@@ -157,6 +158,7 @@ in
                         (link "Gatus" gatus "di:gatus")
                         (link "AdGuard Home" "https://${host}:3000" "di:adguard-home")
                         (link "Radarr" "http://${host}:7878" "di:radarr")
+                        (link "Lidarr" "http://${host}:8686" "di:lidarr")
                         (link "Sonarr" "http://${host}:8989" "di:sonarr")
                         (link "Prowlarr" "http://${host}:9696" "di:prowlarr")
                         (link "qBittorrent" "http://${host}:8080" "di:qbittorrent")

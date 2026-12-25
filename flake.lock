@@ -185,11 +185,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1794439274,
-        "narHash": "sha256-5Z/LzPOXy5Bb1HhdWL83/xOPML+CSe95GrfjsVRggIo=",
+        "lastModified": 1798064637,
+        "narHash": "sha256-Zby4pIF+u8PE/MKoaYGvNbg3O4N2Ug7GyXWeCEy5pKU=",
         "ref": "main",
-        "rev": "53e69deda8a5149ae857ea7f839cbf7a66083d5a",
-        "revCount": 130,
+        "rev": "4312145d9e3eca3548f0a5c41d20c0c086b86ede",
+        "revCount": 133,
         "type": "git",
         "url": "file:///home/kirill/Documents/projects/kirill.es"
       },
@@ -281,8 +281,8 @@
         ]
       },
       "locked": {
-        "lastModified": 1797874211,
-        "narHash": "sha256-3m8XSLvN+6pkWCtM8DgTJg1IdIiCpcU4A3WTP/+GvS8=",
+        "lastModified": 1798028895,
+        "narHash": "sha256-8rnujeBjhwTBUpOJm68Tyeb5y4dkLG/nvyYum9/vucE=",
         "path": "/home/kirill/Documents/projects/vibe-reel/backend",
         "type": "path"
       },
@@ -304,6 +304,7 @@
         "reel-api": "reel-api",
         "sops-nix": "sops-nix",
         "spicetify-nix": "spicetify-nix",
+        "spin-api": "spin-api",
         "vpn-confinement": "vpn-confinement"
       }
     },
@@ -362,6 +363,23 @@
         "owner": "Gerg-L",
         "repo": "spicetify-nix",
         "type": "github"
+      }
+    },
+    "spin-api": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1798113521,
+        "narHash": "sha256-6Co47XxkdrYRrPKm1wghryPHsoEmBr1DeRm5sozFA9U=",
+        "path": "/home/kirill/Documents/projects/vibe-spin/backend",
+        "type": "path"
+      },
+      "original": {
+        "path": "/home/kirill/Documents/projects/vibe-spin/backend",
+        "type": "path"
       }
     },
     "systems": {
