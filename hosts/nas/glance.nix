@@ -158,12 +158,12 @@ in
                       title = "Admin";
                       links = [
                         (link "Gatus" gatus "di:gatus")
-                        (link "AdGuard Home" "https://${host}:3000" "di:adguard-home")
+                        (link "AdGuard Home" "https://adguard.kirill.es" "di:adguard-home")
                         (link "Radarr" "https://radarr.kirill.es" "di:radarr")
                         (link "Lidarr" "https://lidarr.kirill.es" "di:lidarr")
                         (link "Sonarr" "https://sonarr.kirill.es" "di:sonarr")
                         (link "Prowlarr" "https://prowlarr.kirill.es" "di:prowlarr")
-                        (link "qBittorrent" "http://${host}:8080" "di:qbittorrent")
+                        (link "qBittorrent" "https://qbittorrent.kirill.es" "di:qbittorrent")
                       ];
                     }
                   ];

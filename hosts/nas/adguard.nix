@@ -27,8 +27,9 @@
 #     this box" is not enough -- and a page in any browser on a tailnet
 #     device could reach a bare port by DNS rebinding.
 #
-#     Reached as https://nas.<tailnet>.ts.net:3000 through `tailscale serve`
-#     (unit below), not on the LAN. The TLS name check also defeats DNS
+#     Reached as https://adguard.kirill.es (names.nix) and, through `tailscale
+#     serve` (unit below), as https://nas.<tailnet>.ts.net:3000: by tailnet
+#     devices, not from the LAN. The TLS name check also defeats DNS
 #     rebinding. Break-glass without Tailscale:
 #       ssh -L 3000:127.0.0.1:3000 root@nas.local   ->  http://localhost:3000
 #
@@ -122,6 +123,11 @@ in
   # AdGuard Home
   #############################################################################
 
+  nas.names.adguard = {
+    proxy."/" = uiPort;
+    tailnetOnly = true;
+  };
+
   services.adguardhome = {
     enable = true;
 
@@ -133,7 +139,8 @@ in
     # port to the LAN. Port 53 is opened manually below.
     openFirewall = false;
 
-    # Web UI on loopback only; tailscale serve (below) is the way in.
+    # Web UI on loopback only; its name (above) and tailscale serve (below)
+    # are the ways in.
     host = "127.0.0.1";
     port = uiPort;
 

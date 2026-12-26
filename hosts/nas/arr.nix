@@ -270,6 +270,16 @@ in
   # Download client
   #############################################################################
 
+  # To the WebUI every visitor of this name is 192.168.15.5 (see the auth note
+  # below), so wrong passwords typed here lock out the name, not one device; the
+  # API key's users are exempt. Don't tell visitors apart by letting it trust
+  # X-Forwarded-For: any process on this box could then claim to be 127.0.0.1,
+  # which needs no login.
+  nas.names.qbittorrent = {
+    proxy."/" = "${config.vpnNamespaces.proton.namespaceAddress}:${toString ports.qbitWebUI}";
+    tailnetOnly = true;
+  };
+
   services.qbittorrent = {
     enable = true;
     openFirewall = false;

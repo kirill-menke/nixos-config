@@ -38,7 +38,7 @@ let
 
   # What `tailscale serve` does at the ports. Host is the browser's: some
   # services answer only to names they know.
-  proxyTo = path: port: {
+  proxyTo = path: upstream: {
     # With a slash at the end nginx strips the path, but also decodes the rest,
     # which "/" doesn't need.
     proxyPass = "http://127.0.0.1:${toString port}${lib.optionalString (path != "/") "/"}";
@@ -63,12 +63,15 @@ in
       lib.types.submodule {
         options = {
           proxy = lib.mkOption {
-            type = lib.types.attrsOf lib.types.port;
+            type = lib.types.attrsOf (lib.types.either lib.types.port lib.types.str);
             default = { };
             example = {
               "/" = 8989;
             };
-            description = "The loopback port behind a path. The service doesn't see the path.";
+            description = ''
+              What is behind a path: a loopback port, or `address:port`. The
+              service doesn't see the path.
+            '';
           };
           root = lib.mkOption {
             type = lib.types.nullOr lib.types.str;
@@ -85,7 +88,8 @@ in
             default = false;
             description = ''
               Refuse devices that come over the home network. For services
-              without a login, whose port only the tailnet reaches either.
+              whose port only the tailnet reaches either: they have no login,
+              or it guards more than the home network should be offered.
             '';
           };
         };
