@@ -180,11 +180,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1798064637,
-        "narHash": "sha256-Zby4pIF+u8PE/MKoaYGvNbg3O4N2Ug7GyXWeCEy5pKU=",
+        "lastModified": 1798298895,
+        "narHash": "sha256-aiNhpXiuAmE0jmSrkBrFYmDOQtaYgAcYMyd0/NwCzkE=",
         "ref": "main",
-        "rev": "4312145d9e3eca3548f0a5c41d20c0c086b86ede",
-        "revCount": 133,
+        "rev": "c49bbd99e7adadbd2eb7ce903b23160532635b35",
+        "revCount": 135,
         "type": "git",
         "url": "file:///home/kirill/Documents/projects/kirill.es"
       },
