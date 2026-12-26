@@ -36,7 +36,7 @@ let
   # Tailnet, via tailscale serve. Taken there: 443 = finance, 1443 = Glance,
   # 2443 = Immich, 3000 = AdGuard, 5443 = Radicale, 6443 = Vaultwarden,
   # 7443 = T3 Code, 8443 = ntfy, 9443 = vibereel-phone, 10443 = Paperless,
-  # 11443 = Memos, 12443 = auto-apply, 13443 = VibeSpin.
+  # 11443 = Memos, 12443 = auto-apply, 13443 = VibeAmp.
   httpsPort = 4443;
   ntfyPort = 2586; # loopback bridge to ntfy's unix socket
   ntfySocket = "/run/ntfy-sh/ntfy.sock";
@@ -132,9 +132,15 @@ let
         url = local "8790/health";
         conditions = ok ++ [ "[BODY].ok == true" ];
       };
-      "VibeSpin API" = {
+      "VibeAmp API" = {
         url = local "${toString config.services.spin-api.port}/health";
         conditions = ok;
+      };
+      # By its name, so a certificate that stops renewing shows up.
+      VibeAmp = {
+        url = "https://amp.kirill.es/";
+        client.dns-resolver = "udp://${lan}:53";
+        conditions = ok ++ [ certOk ];
       };
       "VibeReel phone" = {
         url = local "8792/";

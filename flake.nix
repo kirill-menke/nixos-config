@@ -47,7 +47,7 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    # VibeSpin's backend (spin-api: discovery, podcasts, Lidarr requests), in the
+    # VibeAmp's backend (spin-api: discovery, podcasts, Lidarr requests), in the
     # private vibe-spin repo; path: for the same reason as reel-api.
     spin-api = {
       url = "path:/home/kirill/Documents/projects/vibe-spin/backend";

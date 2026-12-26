@@ -239,7 +239,7 @@ in
   # Music
   #############################################################################
 
-  # Tailnet-only like the others (:8686). VibeSpin's spin-api adds albums here;
+  # Tailnet-only like the others (:8686). VibeAmp's spin-api adds albums here;
   # root folder, profiles and the qBittorrent client are runtime state.
   services.lidarr = {
     enable = true;

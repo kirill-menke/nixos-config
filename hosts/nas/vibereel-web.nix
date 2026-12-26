@@ -27,7 +27,8 @@
 #
 # Secrets, secrets/vibereel-web.yaml (sops, same recipients as the others):
 #   cloudflare-dns-token  API token "nas-acme-vr": Zone Read + DNS Write on
-#                         kirill.es only (lego's DNS-01). Not the admin token.
+#                         kirill.es only (lego's DNS-01; vibespin.nix uses it
+#                         for amp.kirill.es). Not the admin token.
 #   tunnel-token          the remotely-managed tunnel's run token. Ingress
 #                         (vr.kirill.es -> http://127.0.0.1:8798) lives in the
 #                         Cloudflare dashboard/API, not here.

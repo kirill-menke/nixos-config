@@ -133,7 +133,7 @@ in
                         (link "Jellyfin" "http://${host}:8096" "di:jellyfin")
                         (link "Immich" "https://${host}:2443" "di:immich")
                         (link "VibeReel" "https://${host}:9443" "mdi:movie-open-play")
-                        (link "VibeSpin" "https://${host}:13443" "mdi:music-circle")
+                        (link "VibeAmp" "https://amp.kirill.es" "mdi:music-circle")
                       ];
                     }
                     {
