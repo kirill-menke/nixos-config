@@ -49,7 +49,8 @@ let
       proxy_read_timeout 1h;
       client_max_body_size 0;
       proxy_set_header Host $host;
-      proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+      # Replaces what the client sent: Vaultwarden limits sign-ins by it.
+      proxy_set_header X-Forwarded-For $remote_addr;
       proxy_set_header X-Forwarded-Proto https;
     '';
   };

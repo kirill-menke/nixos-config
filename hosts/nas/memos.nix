@@ -22,6 +22,8 @@ let
   serve = "${pkgs.tailscale}/bin/tailscale serve";
 in
 {
+  nas.names.notes.proxy."/" = port;
+
   services.memos = {
     enable = true;
     # The whole environment, so the tailnet name stays out of this public

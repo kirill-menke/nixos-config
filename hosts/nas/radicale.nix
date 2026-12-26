@@ -5,9 +5,9 @@
 # (hosts/pc/calendar.nix), whose copy the bar's calendar card shows. Every
 # client keeps a full copy, so this box being down stops sync, not access.
 #
-# Reached over the tailnet only: Radicale listens on loopback and `tailscale
-# serve` publishes it as https://nas.<tailnet>.ts.net:5443, the server to give
-# every client. The phone needs Tailscale connected to sync.
+# Radicale listens on loopback. `tailscale serve` publishes it on the tailnet as
+# https://nas.<tailnet>.ts.net:5443, where the phone and the PC sync, and
+# names.nix as https://cal.kirill.es, which also works at home without Tailscale.
 #
 # One account, kirill. Its password is sops calendar/password
 # (secrets/nas.yaml): the PC's vdirsyncer decrypts it with Kirill's age key,
@@ -37,6 +37,8 @@ let
   serve = "${pkgs.tailscale}/bin/tailscale serve";
 in
 {
+  nas.names.cal.proxy."/" = port;
+
   services.radicale = {
     enable = true;
     # No server.hosts: Radicale stays on localhost:${toString port}, and the

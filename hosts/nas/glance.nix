@@ -133,7 +133,7 @@ in
                       title = "Media";
                       links = [
                         (link "Jellyfin" "https://jellyfin.kirill.es" "di:jellyfin")
-                        (link "Immich" "https://${host}:2443" "di:immich")
+                        (link "Immich" "https://photos.kirill.es" "di:immich")
                         (link "VibeReel" "https://reel.kirill.es" "mdi:movie-open-play")
                         (link "VibeAmp" "https://amp.kirill.es" "mdi:music-circle")
                       ];
@@ -142,8 +142,8 @@ in
                       title = "Documents";
                       links = [
                         (link "Paperless" "https://paper.kirill.es" "di:paperless-ngx")
-                        (link "Vaultwarden" "https://${host}:6443" "di:vaultwarden")
-                        (link "Calendars (Radicale)" "https://${host}:5443/.web/" "di:radicale")
+                        (link "Vaultwarden" "https://vault.kirill.es" "di:vaultwarden")
+                        (link "Calendars (Radicale)" "https://cal.kirill.es/.web/" "di:radicale")
                       ];
                     }
                     {
@@ -151,7 +151,7 @@ in
                       links = [
                         (link "Kirifin" "https://${host}" "mdi:finance")
                         (link "T3 Code" "https://${host}:7443" "mdi:robot-outline")
-                        (link "ntfy" "https://${host}:8443" "di:ntfy")
+                        (link "ntfy" "https://push.kirill.es" "di:ntfy")
                       ];
                     }
                     {

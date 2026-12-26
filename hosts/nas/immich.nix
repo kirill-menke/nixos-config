@@ -96,6 +96,8 @@ let
   };
 in
 {
+  nas.names.photos.proxy."/" = port;
+
   services.immich = {
     enable = true;
     host = "127.0.0.1";

@@ -115,6 +115,12 @@ in
     pkgs.pinentry-tty
   ];
 
+  # Has a login, but what it guards stays off the home network, like the port.
+  nas.names.vault = {
+    proxy."/" = port;
+    tailnetOnly = true;
+  };
+
   services.vaultwarden = {
     enable = true;
     inherit backupDir;
@@ -123,14 +129,17 @@ in
       ROCKET_ADDRESS = "127.0.0.1";
       ROCKET_PORT = port;
       SIGNUPS_ALLOWED = false;
-      # tailscale serve sets it to the tailnet device's address, replacing any
-      # the client sent, so logs and login rate limits see the real device.
+      # tailscale serve and nginx (names.nix) set it to the tailnet device's
+      # address, replacing any the client sent, so logs and login rate limits
+      # see the real device.
       IP_HEADER = "X-Forwarded-For";
     };
   };
 
-  # Links and the WebAuthn relying party are built from DOMAIN. The tailnet name
-  # stays out of this public repo: same sops value as paperless.nix.
+  # Links and the WebAuthn relying party are built from DOMAIN. It stays the
+  # first address although there is vault.kirill.es: every login token carries
+  # it, so a change signs out every client. The tailnet name stays out of this
+  # public repo: same sops value as paperless.nix.
   sops.templates."vaultwarden.env" = {
     content = ''
       DOMAIN=https://${config.sops.placeholder."reel-api/tailnet-host"}:${toString httpsPort}

@@ -275,6 +275,9 @@ in
     proxy."/" = port;
     tailnetOnly = true;
   };
+  # ntfy (finance.nix), over the bridge to its socket below. The phone's app
+  # stays on the first address: it has to match ntfy's base-url.
+  nas.names.push.proxy."/" = ntfyPort;
 
   services.gatus = {
     enable = true;
@@ -327,7 +330,7 @@ in
   };
 
   systemd.sockets.gatus-ntfy = {
-    description = "ntfy for Gatus on 127.0.0.1:${toString ntfyPort}";
+    description = "ntfy for Gatus and nginx on 127.0.0.1:${toString ntfyPort}";
     wantedBy = [ "sockets.target" ];
     listenStreams = [ "127.0.0.1:${toString ntfyPort}" ];
   };
@@ -344,7 +347,7 @@ in
     };
 
     gatus-ntfy = {
-      description = "Forward Gatus's ntfy requests to ntfy's unix socket";
+      description = "Forward ntfy requests to ntfy's unix socket";
       after = [ "ntfy-sh.service" ];
       serviceConfig = {
         ExecStart = "${config.systemd.package}/lib/systemd/systemd-socket-proxyd ${ntfySocket}";
