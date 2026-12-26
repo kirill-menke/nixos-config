@@ -26,13 +26,14 @@ let
 
   # Names clients may reach it by (IP literals and localhost always work):
   # MagicDNS / LAN short name, avahi (default.nix), AdGuard's .lan zone
-  # (adguard.nix), and VibeReel web (vibereel-web.nix), via the LAN listener
-  # or the tunnel.
+  # (adguard.nix), VibeReel web (vibereel-web.nix), via the LAN listener or
+  # the tunnel, and the phone app's own name (vibereel-phone.nix).
   publicHosts = [
     "nas"
     "nas.local"
     "nas.lan"
     "vr.kirill.es"
+    "reel.kirill.es"
   ];
   # Plus the tailnet origin the phone app is served from (vibereel-phone.nix):
   # nas.<tailnet>.ts.net names the tailnet, which this public repo must never

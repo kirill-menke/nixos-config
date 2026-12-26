@@ -23,6 +23,9 @@
 # a release in without root: releases/<stamp>/ + an atomically swapped
 # `current` symlink, which nginx serves.
 #
+# The same app is at https://reel.kirill.es (names.nix), at home or anywhere on
+# the tailnet.
+#
 # LAN fallback: the same app plus /jf and /ml proxies on http://nas:8797.
 # Everything works there except the service worker (Safari only registers one
 # on a secure origin), so no offline shell and no home-screen update logic.
@@ -125,6 +128,15 @@ in
   };
 
   networking.firewall.allowedTCPPorts = [ lanPort ];
+
+  nas.names.reel = {
+    root = "${root}/current";
+    locations = staticLocations;
+    proxy = {
+      "/jf/" = 8096;
+      "/ml/" = 8790;
+    };
+  };
 
   # Applied idempotently on every start; `off` on stop clears only this port,
   # leaving finance (443) and ntfy (8443) alone.

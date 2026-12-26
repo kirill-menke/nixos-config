@@ -2,11 +2,13 @@
 # Glance: the start page for everything on this box. Links to every app,
 # Gatus's verdict (gatus.nix) and the box's CPU, memory and disks on one page.
 #
-# https://nas.<tailnet>.ts.net:1443 (tailscale serve, tailnet only). On the
-# phone: Safari, Share, Add to Home Screen; it installs as "NAS".
+# https://home.kirill.es (names.nix) or https://nas.<tailnet>.ts.net:1443
+# (tailscale serve), both tailnet only. On the phone: Safari, Share, Add to Home
+# Screen; it installs as "NAS".
 #
-# The links need the tailnet name, which stays out of this public repo: it
-# comes from sops as NAS_HOST, and Glance fills in ${NAS_HOST} at start.
+# Links to services without a name of their own need the tailnet name, which
+# stays out of this public repo: it comes from sops as NAS_HOST, and Glance
+# fills in ${NAS_HOST} at start.
 #
 {
   config,
@@ -18,7 +20,7 @@ let
   # Tailnet, via tailscale serve. Port list: gatus.nix.
   httpsPort = 1443;
   gatusPort = config.services.gatus.settings.web.port;
-  gatus = "https://\${NAS_HOST}:4443";
+  gatus = "https://status.kirill.es";
   serve = "${pkgs.tailscale}/bin/tailscale serve";
 
   link = title: url: icon: { inherit title url icon; };
@@ -32,7 +34,7 @@ in
       server = {
         host = "127.0.0.1";
         inherit port;
-        # tailscale serve sets X-Forwarded-For.
+        # nginx and tailscale serve set X-Forwarded-For.
         proxied = true;
       };
       branding = {
@@ -130,16 +132,16 @@ in
                     {
                       title = "Media";
                       links = [
-                        (link "Jellyfin" "http://${host}:8096" "di:jellyfin")
+                        (link "Jellyfin" "https://jellyfin.kirill.es" "di:jellyfin")
                         (link "Immich" "https://${host}:2443" "di:immich")
-                        (link "VibeReel" "https://${host}:9443" "mdi:movie-open-play")
+                        (link "VibeReel" "https://reel.kirill.es" "mdi:movie-open-play")
                         (link "VibeAmp" "https://amp.kirill.es" "mdi:music-circle")
                       ];
                     }
                     {
                       title = "Documents";
                       links = [
-                        (link "Paperless" "https://${host}:10443" "di:paperless-ngx")
+                        (link "Paperless" "https://paper.kirill.es" "di:paperless-ngx")
                         (link "Vaultwarden" "https://${host}:6443" "di:vaultwarden")
                         (link "Calendars (Radicale)" "https://${host}:5443/.web/" "di:radicale")
                       ];
@@ -157,10 +159,10 @@ in
                       links = [
                         (link "Gatus" gatus "di:gatus")
                         (link "AdGuard Home" "https://${host}:3000" "di:adguard-home")
-                        (link "Radarr" "http://${host}:7878" "di:radarr")
-                        (link "Lidarr" "http://${host}:8686" "di:lidarr")
-                        (link "Sonarr" "http://${host}:8989" "di:sonarr")
-                        (link "Prowlarr" "http://${host}:9696" "di:prowlarr")
+                        (link "Radarr" "https://radarr.kirill.es" "di:radarr")
+                        (link "Lidarr" "https://lidarr.kirill.es" "di:lidarr")
+                        (link "Sonarr" "https://sonarr.kirill.es" "di:sonarr")
+                        (link "Prowlarr" "https://prowlarr.kirill.es" "di:prowlarr")
                         (link "qBittorrent" "http://${host}:8080" "di:qbittorrent")
                       ];
                     }
@@ -172,6 +174,11 @@ in
         }
       ];
     };
+  };
+
+  nas.names.home = {
+    proxy."/" = port;
+    tailnetOnly = true;
   };
 
   sops.templates."glance.env" = {

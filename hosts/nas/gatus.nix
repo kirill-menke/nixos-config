@@ -2,7 +2,8 @@
 # Gatus: checks every service on this box once a minute, keeps their history,
 # and sends an alert to the phone when one stays down.
 #
-# Dashboard: https://nas.<tailnet>.ts.net:4443 (tailscale serve, tailnet only),
+# Dashboard: https://status.kirill.es (names.nix) or
+# https://nas.<tailnet>.ts.net:4443 (tailscale serve), both tailnet only,
 # broken services first. Glance (glance.nix) links to it and shows its summary.
 #
 # Alerts: after 3 failed checks in a row (~3 min) Gatus publishes to the ntfy
@@ -136,7 +137,7 @@ let
         url = local "${toString config.services.spin-api.port}/health";
         conditions = ok;
       };
-      # By its name, so a certificate that stops renewing shows up.
+      # By its name, so the names' certificate not renewing shows up (names.nix).
       VibeAmp = {
         url = "https://amp.kirill.es/";
         client.dns-resolver = "udp://${lan}:53";
@@ -270,6 +271,11 @@ let
   );
 in
 {
+  nas.names.status = {
+    proxy."/" = port;
+    tailnetOnly = true;
+  };
+
   services.gatus = {
     enable = true;
     environmentFile = config.sops.templates."gatus.env".path;
@@ -291,7 +297,7 @@ in
         buttons = [
           {
             name = "Start page";
-            link = "https://\${NAS_HOST}:1443"; # glance.nix
+            link = "https://home.kirill.es"; # glance.nix
           }
         ];
       };
@@ -299,7 +305,7 @@ in
         url = "http://127.0.0.1:${toString ntfyPort}";
         topic = "finance-system";
         token = "\${NTFY_TOKEN}";
-        click = "https://\${NAS_HOST}:${toString httpsPort}";
+        click = "https://status.kirill.es";
         default-alert = {
           failure-threshold = 3;
           success-threshold = 2;

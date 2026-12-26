@@ -130,13 +130,15 @@ in
     restartUnits = [ "paperless-scheduler.service" ];
   };
 
+  nas.names.paper.proxy."/" = port;
+
   # Django refuses POSTs (the login form) whose Origin is not this host. Behind
-  # tailscale serve the browser sends https://nas.<tailnet>.ts.net:10443 while
-  # Paperless sees plain http, so that origin must be trusted explicitly. The
+  # nginx (paper.kirill.es) and tailscale serve the browser sends https while
+  # Paperless sees plain http, so both origins must be trusted explicitly. The
   # tailnet name stays out of this public repo: same sops value as reel-api.nix.
   sops.templates."paperless.env" = {
     content = ''
-      PAPERLESS_CSRF_TRUSTED_ORIGINS=https://${
+      PAPERLESS_CSRF_TRUSTED_ORIGINS=https://paper.kirill.es,https://${
         config.sops.placeholder."reel-api/tailnet-host"
       }:${toString httpsPort}
     '';

@@ -13,9 +13,11 @@
 # "Jobs"). Tailnet only, like every port here: the viewer's API has no login,
 # and its Apply button spends on the Claude login.
 #
+# https://jobs.kirill.es (names.nix) is the same page, for the tailnet only too.
+#
 # serve.py refuses a Host that is not a name of its own (DNS rebinding); the
-# tailnet name is one through `[serve] allow_hosts` in the checkout's
-# config.local.toml, so the name stays out of this public repo.
+# tailnet name and jobs.kirill.es are two through `[serve] allow_hosts` in the
+# checkout's config.local.toml, so the former stays out of this public repo.
 #
 { pkgs, ... }:
 let
@@ -25,6 +27,11 @@ let
   serve = "${pkgs.tailscale}/bin/tailscale serve";
 in
 {
+  nas.names.jobs = {
+    proxy."/" = port;
+    tailnetOnly = true;
+  };
+
   # Same pattern as radicale.nix; `off` on stop clears only this port. No
   # ordering on the viewer: it is a user unit, and the proxy answers 502
   # until it is up.

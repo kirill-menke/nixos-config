@@ -32,8 +32,13 @@
     # DERP relay.
     openFirewall = true;
 
-    # Lets kirill run `tailscale up`/`status`/`serve` without sudo, which on
-    # this PC covers only nixos-rebuild, systemctl and journalctl.
-    extraSetFlags = [ "--operator=kirill" ];
+    # The operator lets kirill run `tailscale up`/`status`/`serve` without sudo,
+    # which on this PC covers only nixos-rebuild, systemctl and journalctl.
+    # The NAS's names (hosts/nas/names.nix) without a login take only devices
+    # that come through its route.
+    extraSetFlags = [
+      "--operator=kirill"
+      "--accept-routes"
+    ];
   };
 }

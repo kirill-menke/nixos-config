@@ -205,6 +205,26 @@ in
   # here: Settings > Download Clients > qBittorrent > "Remove Completed" is ON
   # in both Sonarr and Radarr (removeCompletedDownloads in the API).
 
+  # None of the four has a login (AuthenticationMethod None), hence tailnetOnly.
+  nas.names = {
+    prowlarr = {
+      proxy."/" = 9696;
+      tailnetOnly = true;
+    };
+    sonarr = {
+      proxy."/" = 8989;
+      tailnetOnly = true;
+    };
+    radarr = {
+      proxy."/" = 7878;
+      tailnetOnly = true;
+    };
+    lidarr = {
+      proxy."/" = 8686;
+      tailnetOnly = true;
+    };
+  };
+
   #############################################################################
   # Indexer manager
   #############################################################################

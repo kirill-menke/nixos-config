@@ -94,6 +94,8 @@ in
   # Jellyfin
   #############################################################################
 
+  nas.names.jellyfin.proxy."/" = 8096;
+
   services.jellyfin = {
     enable = true;
     openFirewall = true; # 8096/tcp (and 8920 https, 1900+7359 udp discovery)

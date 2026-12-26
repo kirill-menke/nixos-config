@@ -34,6 +34,7 @@
     ./reel-api.nix
     ./media.nix
     ./memos.nix
+    ./names.nix
     ./options.nix
     ./orca.nix
     ./outlook.nix
