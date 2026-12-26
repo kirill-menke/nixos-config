@@ -291,8 +291,8 @@
         ]
       },
       "locked": {
-        "lastModified": 1798285568,
-        "narHash": "sha256-2ZHWbwdljWz5O8ChlJFy0SpVss4GY+dIAhAiSIb7abI=",
+        "lastModified": 1798286237,
+        "narHash": "sha256-AlS9+9ev3nRid2ItL57OluDRRXYojI6JQu4hHF6XBTk=",
         "path": "/home/kirill/Documents/projects/vibe-reel/backend",
         "type": "path"
       },
