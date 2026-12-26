@@ -41,7 +41,9 @@ let
   proxyTo = path: upstream: {
     # With a slash at the end nginx strips the path, but also decodes the rest,
     # which "/" doesn't need.
-    proxyPass = "http://127.0.0.1:${toString port}${lib.optionalString (path != "/") "/"}";
+    proxyPass = "http://${if lib.isInt upstream then "127.0.0.1:${toString upstream}" else upstream}${
+      lib.optionalString (path != "/") "/"
+    }";
     proxyWebsockets = true;
     extraConfig = ''
       proxy_buffering off;
