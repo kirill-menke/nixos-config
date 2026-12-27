@@ -15,6 +15,11 @@
 # Apple's charts), podcasts, and album requests to Lidarr (arr.nix). Every
 # request needs a signed-in user's Jellyfin token.
 #
+# Playlists from a description: spin-api asks an OpenAI-style endpoint for songs,
+# and vibespin-claude (loopback) answers with `claude -p` on the Claude plan, as
+# paperless-claude does for Paperless (paperless-ai.nix). It sees what was typed
+# and nothing else. Logs: journalctl -u vibespin-claude, one line per answer.
+#
 # vibe-spin's `phone/deploy.sh` rsyncs a release into ${root}/releases as
 # kirill and swaps `current`, without root.
 #
@@ -28,9 +33,15 @@ let
   root = "/var/lib/vibespin-phone";
   apiPort = 8795;
   staticPort = 8796; # loopback only, behind tailscale serve
+  claudePort = 8793; # loopback
   httpsPort = 13443;
 
   serve = "${pkgs.tailscale}/bin/tailscale serve";
+
+  claudeCode = inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.claude-code;
+  claudeBridge = pkgs.writers.writePython3Bin "vibespin-claude" { flakeIgnore = [ "E501" ]; } (
+    builtins.readFile ./vibespin-claude.py
+  );
 
   staticLocations = {
     "/" = {
@@ -64,6 +75,29 @@ in
     # Runtime state in Lidarr: every official release type, so a requested EP or
     # live album shows up under its artist.
     lidarrMetadataProfile = "Spin";
+    promptUrl = "http://127.0.0.1:${toString claudePort}/v1";
+    promptModel = "claude"; # only a label here, the bridge picks the model
+  };
+
+  systemd.services.vibespin-claude = {
+    description = "OpenAI-style bridge from spin-api to Claude Code";
+    wantedBy = [ "multi-user.target" ];
+    after = [ "network.target" ];
+    path = [ claudeCode ];
+    environment = {
+      PORT = toString claudePort;
+      CLAUDE_MODEL = "sonnet";
+    };
+    serviceConfig = {
+      ExecStart = "${claudeBridge}/bin/vibespin-claude";
+      User = "kirill"; # his Claude login; `claude` runs without tools
+      RuntimeDirectory = "vibespin-claude"; # the empty working directory
+      Restart = "always";
+      RestartSec = 10;
+      # One `claude` at a time, ~300 MB.
+      MemoryHigh = "600M";
+      MemoryMax = "1G";
+    };
   };
 
   # The tailnet name must not appear in this public repo: rendered by sops,

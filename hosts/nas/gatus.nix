@@ -137,6 +137,8 @@ let
         url = local "${toString config.services.spin-api.port}/health";
         conditions = ok;
       };
+      # vibespin.nix's bridge answers POSTs only.
+      "VibeAmp prompts (Claude)" = tcp 8793;
       # By its name, so the names' certificate not renewing shows up (names.nix).
       VibeAmp = {
         url = "https://amp.kirill.es/";
