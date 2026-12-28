@@ -119,7 +119,8 @@ def run_claude(system, prompt, schema):
         "--model", CLAUDE_MODEL,
         "--output-format", "json",
         # No tools, MCP servers, settings, hooks or skills: document text is
-        # untrusted, so the model gets nothing to act with.
+        # untrusted, so the model gets nothing to act with. The unit in
+        # paperless-ai.nix sees to it that it can't name a file either.
         "--tools", "",
         "--strict-mcp-config",
         "--setting-sources", "",

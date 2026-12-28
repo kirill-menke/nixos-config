@@ -73,12 +73,34 @@ in
       PAPERLESS_URL = paperlessUrl;
       PAPERLESS_USER = paperlessUser;
       CLAUDE_MODEL = "sonnet";
+      # Else `@/some/file` in a scanned document puts that file into the prompt,
+      # also without any tools.
+      CLAUDE_CODE_DISABLE_FILE_MENTIONS = "1";
     };
     serviceConfig = {
       ExecStart = "${bridge}/bin/paperless-claude";
       # kirill's Claude login. Loopback only, and `claude` runs without tools,
       # so a caller gets text answers on the plan and nothing else.
       User = "kirill";
+      # Whatever a document talks Claude Code into, there is nothing to see here
+      # but its own login (which it renews by itself). As in vibespin.nix.
+      ProtectHome = "tmpfs";
+      BindPaths = [ "/home/kirill/.claude" ];
+      BindReadOnlyPaths = [ "/home/kirill/.claude.json" ];
+      InaccessiblePaths = [
+        "-/tank"
+        "-/var/lib"
+        "-/run/secrets"
+        "-/run/secrets.d"
+      ];
+      ProtectSystem = "strict";
+      PrivateTmp = true;
+      PrivateDevices = true;
+      NoNewPrivileges = true;
+      ProtectKernelTunables = true;
+      ProtectKernelModules = true;
+      ProtectControlGroups = true;
+      RestrictSUIDSGID = true;
       # For the list of existing correspondents, types and tags.
       LoadCredential = passwordCredential;
       # Empty working directory for `claude`.
