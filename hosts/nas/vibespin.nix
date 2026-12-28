@@ -108,9 +108,10 @@ in
     }\n";
     restartUnits = [ "spin-api.service" ];
   };
-  systemd.services.spin-api.serviceConfig.EnvironmentFile = [
-    config.sops.templates."spin-api-hosts.env".path
-  ];
+  systemd.services.spin-api = {
+    environment.TZ = "Europe/Berlin"; # the NAS is on UTC, but a day of listening ends at midnight here
+    serviceConfig.EnvironmentFile = [ config.sops.templates."spin-api-hosts.env".path ];
+  };
 
   nas.names.amp = {
     root = "${root}/current";
