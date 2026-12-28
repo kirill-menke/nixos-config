@@ -187,6 +187,11 @@ let
         url = local "3773/";
         conditions = ok;
       };
+      # Fails too when X has ended the session (tweet.nix says how to renew it).
+      Tweet = {
+        url = local "${toString config.services.tweet-api.port}/api/health";
+        conditions = ok;
+      };
       Syncthing = {
         url = "http://${config.services.syncthing.guiAddress}/rest/noauth/health";
         conditions = ok ++ [ "[BODY].status == OK" ];

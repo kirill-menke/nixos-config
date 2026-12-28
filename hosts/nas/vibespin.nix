@@ -18,7 +18,8 @@
 # Playlists from a description: spin-api asks an OpenAI-style endpoint for songs,
 # and vibespin-claude (loopback) answers with `claude -p` on the Claude plan, as
 # paperless-claude does for Paperless (paperless-ai.nix). It sees what was typed
-# and nothing else. Logs: journalctl -u vibespin-claude, one line per answer.
+# and nothing else. Tweet's briefing, explaining and translating (tweet.nix) go
+# through it, too. Logs: journalctl -u vibespin-claude, one line per answer.
 #
 # vibe-spin's `phone/deploy.sh` rsyncs a release into ${root}/releases as
 # kirill and swaps `current`, without root.
@@ -76,11 +77,11 @@ in
     # live album shows up under its artist.
     lidarrMetadataProfile = "Spin";
     promptUrl = "http://127.0.0.1:${toString claudePort}/v1";
-    promptModel = "claude"; # only a label here, the bridge picks the model
+    promptModel = "claude"; # not a name the bridge knows: CLAUDE_MODEL below
   };
 
   systemd.services.vibespin-claude = {
-    description = "OpenAI-style bridge from spin-api to Claude Code";
+    description = "OpenAI-style bridge from spin-api and tweet-api to Claude Code";
     wantedBy = [ "multi-user.target" ];
     after = [ "network.target" ];
     path = [ claudeCode ];

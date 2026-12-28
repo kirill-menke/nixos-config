@@ -67,6 +67,7 @@ in
       "/tank/data/immich/upload" # phone uploads: no other copy
       "/tank/data/immich/library"
       "/var/lib/radicale"
+      "/var/lib/private/tweet-api/kept" # posts I kept, with their pictures (tweet.nix)
       "/home/kirill/Documents/agents/memory"
       "/home/kirill/Documents/agents/profile"
       staging
@@ -75,8 +76,8 @@ in
       ".stversions"
       ".stfolder"
     ];
-    # wacli and Memos write their SQLite databases all the time; back up a
-    # consistent copy.
+    # wacli, Memos and tweet-api write their SQLite databases all the time; back up
+    # a consistent copy.
     backupPrepareCommand = ''
       install -d -m 700 ${staging}
       if [ -e /var/lib/wacli/wacli.db ]; then
@@ -84,6 +85,9 @@ in
       fi
       if [ -e /var/lib/memos/memos_prod.db ]; then
         ${pkgs.sqlite}/bin/sqlite3 /var/lib/memos/memos_prod.db ".backup '${staging}/memos.db'"
+      fi
+      if [ -e /var/lib/private/tweet-api/tweet.db ]; then
+        ${pkgs.sqlite}/bin/sqlite3 /var/lib/private/tweet-api/tweet.db ".backup '${staging}/tweet.db'"
       fi
     '';
     pruneOpts = [

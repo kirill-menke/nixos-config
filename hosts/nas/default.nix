@@ -48,6 +48,7 @@
     ./syncthing.nix
     ./t3code.nix
     ./tailscale.nix
+    ./tweet.nix
     ./vaultwarden.nix
     ./vibereel-phone.nix
     ./vibereel-web.nix

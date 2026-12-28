@@ -316,6 +316,7 @@
         "sops-nix": "sops-nix",
         "spicetify-nix": "spicetify-nix",
         "spin-api": "spin-api",
+        "tweet-api": "tweet-api",
         "vpn-confinement": "vpn-confinement"
       }
     },
@@ -442,6 +443,29 @@
         "owner": "numtide",
         "repo": "treefmt-nix",
         "type": "github"
+      }
+    },
+    "tweet-api": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "dir": "backend",
+        "lastModified": 1798469858,
+        "narHash": "sha256-zbFzmQ4q7MrpSWLPU392tjYISd1preffJ069Hgu0FHE=",
+        "ref": "main",
+        "rev": "146671d54c2d63b8380d3b712fcc2a93504ae936",
+        "revCount": 3,
+        "type": "git",
+        "url": "file:///home/kirill/Documents/projects/tweet"
+      },
+      "original": {
+        "dir": "backend",
+        "ref": "main",
+        "type": "git",
+        "url": "file:///home/kirill/Documents/projects/tweet"
       }
     },
     "vpn-confinement": {
