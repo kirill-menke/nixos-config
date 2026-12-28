@@ -50,7 +50,9 @@ in
     locations = {
       "/" = {
         tryFiles = "$uri /index.html";
+        # No log, here and for /api/: the addresses say what I read and search for.
         extraConfig = ''
+          access_log off;
           add_header Cache-Control "no-cache" always;
           ${guard}
         '';
@@ -73,6 +75,7 @@ in
       "/api/" = {
         proxyPass = "http://127.0.0.1:${toString port}";
         extraConfig = ''
+          access_log off;
           proxy_read_timeout 5m;
           proxy_set_header Host $host;
           proxy_set_header X-Forwarded-Proto https;

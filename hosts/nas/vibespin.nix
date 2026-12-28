@@ -88,6 +88,8 @@ in
     environment = {
       PORT = toString claudePort;
       CLAUDE_MODEL = "sonnet";
+      # Else `@/some/file` in a prompt puts that file into it, also without any tools.
+      CLAUDE_CODE_DISABLE_FILE_MENTIONS = "1";
     };
     serviceConfig = {
       ExecStart = "${claudeBridge}/bin/vibespin-claude";
@@ -95,6 +97,25 @@ in
       RuntimeDirectory = "vibespin-claude"; # the empty working directory
       Restart = "always";
       RestartSec = 10;
+      # Strangers' words go into the prompts. Whatever they talk Claude Code into, there is
+      # nothing to see here but its own login (which it renews by itself).
+      ProtectHome = "tmpfs";
+      BindPaths = [ "/home/kirill/.claude" ];
+      BindReadOnlyPaths = [ "/home/kirill/.claude.json" ];
+      InaccessiblePaths = [
+        "-/tank"
+        "-/var/lib"
+        "-/run/secrets"
+        "-/run/secrets.d"
+      ];
+      ProtectSystem = "strict";
+      PrivateTmp = true;
+      PrivateDevices = true;
+      NoNewPrivileges = true;
+      ProtectKernelTunables = true;
+      ProtectKernelModules = true;
+      ProtectControlGroups = true;
+      RestrictSUIDSGID = true;
       # One `claude` at a time, ~300 MB.
       MemoryHigh = "600M";
       MemoryMax = "1G";
