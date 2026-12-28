@@ -4,9 +4,9 @@ playlists (spin-api), and Tweet's briefing, explaining and translating (tweet-ap
 They post /v1/chat/completions with a JSON schema as `response_format`. This runs
 `claude -p` with that schema as --json-schema, on the Claude plan kirill is logged into, and
 returns the structured output as the message's text. What the user typed or strangers wrote is
-untrusted: the model gets no tools, no settings and an empty directory, and nothing in a prompt
-can name a file (FILE below; the unit in vibespin.nix hides them, too). Streaming is not
-supported.
+untrusted: the model gets no tools, no settings and an empty directory, and `@some/file` in a
+prompt means nothing (the unit in vibespin.nix turns that off and hides the files). Streaming
+is not supported.
 
 `model` may be haiku, sonnet or opus; any other name means CLAUDE_MODEL. A message's content
 is a string, or a list of {"type": "text"} and {"type": "image_url"} parts with the picture
@@ -33,9 +33,6 @@ LONG = 20_000  # characters
 WAITING = 3
 TURN = 45  # seconds a request waits for the others
 
-# How Claude Code is told to put a file into the prompt. Names like @mara mean nothing to it here.
-FILE = re.compile(r"""@(?=[/~."'\\])""")
-
 running = threading.Lock()
 places = threading.BoundedSemaphore(WAITING)
 
@@ -46,9 +43,9 @@ class Busy(Exception):
 
 def text_of(message):
     content = message["content"]
-    if not isinstance(content, str):
-        content = "\n\n".join(part["text"] for part in content if part["type"] == "text")
-    return FILE.sub("\uff20", content)
+    if isinstance(content, str):
+        return content
+    return "\n\n".join(part["text"] for part in content if part["type"] == "text")
 
 
 def pictures_of(message):
