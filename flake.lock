@@ -453,11 +453,11 @@
       },
       "locked": {
         "dir": "backend",
-        "lastModified": 1798474007,
-        "narHash": "sha256-SrKdEV2wjPqJ9SWoOkC/U2UKZfo4S2NwVT7QT8aU0xM=",
+        "lastModified": 1798476482,
+        "narHash": "sha256-XsXoq8jLw6UScpmWGJvVpT0XTCnl3A6iovSi0uOUnUY=",
         "ref": "main",
-        "rev": "ab9e46e1a63c153b1cf795325acc11edca8d037c",
-        "revCount": 8,
+        "rev": "ad64aacffec00f985f4e013fcedeef93d3908e36",
+        "revCount": 10,
         "type": "git",
         "url": "file:///home/kirill/Documents/projects/tweet"
       },
