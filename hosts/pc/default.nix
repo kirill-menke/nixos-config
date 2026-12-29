@@ -99,6 +99,15 @@
     enableOnBoot = false;
   };
 
+  # The phone simulator's containers (`cgroup_parent: phone.slice` in their
+  # compose file) stay usable while builds and test runs fill the PC: up to
+  # 4 GB of theirs is the last to be taken back when memory runs short, and
+  # they get three shares of the CPU to everyone else's one.
+  systemd.slices.phone.sliceConfig = {
+    MemoryLow = "4G";
+    CPUWeight = 300;
+  };
+
   environment.sessionVariables.CLAUDE_CODE_MAX_OUTPUT_TOKENS = "128000";
 
   # SDDM and its Catppuccin theme: modules/nixos/desktop.nix.
