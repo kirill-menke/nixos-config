@@ -100,13 +100,21 @@
   };
 
   # The phone simulator's containers (`cgroup_parent: phone.slice` in their
-  # compose file) stay usable while builds and test runs fill the PC: up to
-  # 4 GB of theirs is the last to be taken back when memory runs short, and
-  # they get three shares of the CPU to everyone else's one.
+  # compose file) stay usable while builds and test runs fill the PC: 4 GB of
+  # theirs are never taken back, none of it is swapped out, and they get three
+  # shares of the CPU to everyone else's one. With MemoryLow instead of
+  # MemoryMin the phone still shrank from 5 to 0.8 GB; Docker's own swap limit
+  # is lost whenever systemd reloads.
   systemd.slices.phone.sliceConfig = {
-    MemoryLow = "4G";
+    MemoryMin = "4G";
+    MemorySwapMax = 0;
     CPUWeight = 300;
   };
+
+  # Swap goes to compressed memory first and to the disk only when that is
+  # full. The slice alone didn't keep the phone usable: when memory ran short,
+  # its threads, like everyone's, stood waiting for swap to reach the disk.
+  boot.zswap.enable = true;
 
   environment.sessionVariables.CLAUDE_CODE_MAX_OUTPUT_TOKENS = "128000";
 
