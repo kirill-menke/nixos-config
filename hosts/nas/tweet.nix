@@ -1,5 +1,5 @@
 #
-# Tweet -- a reader for X that ends: the web app and its backend.
+# VibeTweet (Tweet until 2026-12-29) -- a reader for X that ends: the web app and its backend.
 #
 #   https://tweet.kirill.es/      -> the built app (nginx, ${root}/current)
 #   https://tweet.kirill.es/api/  -> tweet-api  127.0.0.1:8799

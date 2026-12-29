@@ -18,7 +18,7 @@
 # Playlists from a description: spin-api asks an OpenAI-style endpoint for songs,
 # and vibespin-claude (loopback) answers with `claude -p` on the Claude plan, as
 # paperless-claude does for Paperless (paperless-ai.nix). It sees what was typed
-# and nothing else. Tweet's briefing, explaining and translating (tweet.nix) go
+# and nothing else. VibeTweet's briefing, explaining and translating (tweet.nix) go
 # through it, too. Logs: journalctl -u vibespin-claude, one line per answer.
 #
 # vibe-spin's `phone/deploy.sh` rsyncs a release into ${root}/releases as

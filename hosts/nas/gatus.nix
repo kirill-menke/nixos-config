@@ -188,7 +188,7 @@ let
         conditions = ok;
       };
       # Fails too when X has ended the session (tweet.nix says how to renew it).
-      Tweet = {
+      VibeTweet = {
         url = local "${toString config.services.tweet-api.port}/api/health";
         conditions = ok;
       };

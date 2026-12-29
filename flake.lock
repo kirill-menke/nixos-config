@@ -459,13 +459,13 @@
         "rev": "ad64aacffec00f985f4e013fcedeef93d3908e36",
         "revCount": 10,
         "type": "git",
-        "url": "file:///home/kirill/Documents/projects/tweet"
+        "url": "file:///home/kirill/Documents/projects/vibe-tweet"
       },
       "original": {
         "dir": "backend",
         "ref": "main",
         "type": "git",
-        "url": "file:///home/kirill/Documents/projects/tweet"
+        "url": "file:///home/kirill/Documents/projects/vibe-tweet"
       }
     },
     "vpn-confinement": {

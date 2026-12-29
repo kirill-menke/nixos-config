@@ -54,10 +54,10 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    # Tweet's backend (hosts/nas/tweet.nix), private repo: committed files of the local main
+    # VibeTweet's backend (hosts/nas/tweet.nix), private repo: committed files of the local main
     # only, like kirill-es below.
     tweet-api = {
-      url = "git+file:///home/kirill/Documents/projects/tweet?ref=main&dir=backend";
+      url = "git+file:///home/kirill/Documents/projects/vibe-tweet?ref=main&dir=backend";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
