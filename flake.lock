@@ -386,11 +386,11 @@
       "locked": {
         "lastModified": 1798486928,
         "narHash": "sha256-1cYc+0QbT2/9bq7SDJg9xFIsDVJbLG9Nmg/+JITP7QI=",
-        "path": "/home/kirill/Documents/projects/vibe-spin/backend",
+        "path": "/home/kirill/Documents/projects/vibe-amp/backend",
         "type": "path"
       },
       "original": {
-        "path": "/home/kirill/Documents/projects/vibe-spin/backend",
+        "path": "/home/kirill/Documents/projects/vibe-amp/backend",
         "type": "path"
       }
     },

@@ -48,9 +48,9 @@
     };
 
     # VibeAmp's backend (spin-api: discovery, podcasts, Lidarr requests), in the
-    # private vibe-spin repo; path: for the same reason as reel-api.
+    # private vibe-amp repo; path: for the same reason as reel-api.
     spin-api = {
-      url = "path:/home/kirill/Documents/projects/vibe-spin/backend";
+      url = "path:/home/kirill/Documents/projects/vibe-amp/backend";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
