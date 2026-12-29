@@ -8,7 +8,7 @@
 #
 # Alerts: after 3 failed checks in a row (~3 min) Gatus publishes to the ntfy
 # topic finance-system, the one the phone's ntfy app already follows for the
-# disk and Kirifin alerts, and again once the service has passed 2 checks.
+# disk and VibeFin alerts, and again once the service has passed 2 checks.
 # Tapping the alert opens the dashboard.
 #
 # ntfy listens on a unix socket only (finance.nix) and Gatus can only post over
@@ -169,8 +169,8 @@ let
     };
 
     Apps = {
-      # Kirifin listens on a unix socket only; tailscale serve is its front door.
-      Kirifin = {
+      # VibeFin listens on a unix socket only; tailscale serve is its front door.
+      VibeFin = {
         url = "https://\${NAS_HOST}/api/health";
         client = tailnetDns;
         conditions = ok;
