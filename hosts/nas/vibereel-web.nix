@@ -110,6 +110,10 @@ let
     "/jf/" = jfProxy;
     "/ml/" = mlProxy;
   };
+
+  prewarmArtwork = pkgs.writers.writePython3Bin "prewarm-artwork" { flakeIgnore = [ "E501" ]; } (
+    builtins.readFile ./prewarm-artwork.py
+  );
 in
 {
   #############################################################################
@@ -159,6 +163,14 @@ in
 
   services.nginx = {
     enable = true;
+
+    # Jellyfin sends its HLS playlists uncompressed, a line of 900 bytes per
+    # segment: 8 MB for a long film the web client has re-encoded, 0.2 MB as gzip.
+    # A start waits for all of it, and away from home it goes up the home line.
+    # Adds to the types of recommendedGzipSettings (vibereel-phone.nix).
+    appendHttpConfig = ''
+      gzip_types application/vnd.apple.mpegurl;
+    '';
 
     # LAN: real certificate on the LAN address only. Not 0.0.0.0: tailscale
     # serve holds 443 on the tailnet addresses (finance.nix).
@@ -215,6 +227,34 @@ in
     80
     443
   ];
+
+  #############################################################################
+  # Title-page pictures, resized ahead of time (prewarm-artwork.py)
+  #############################################################################
+
+  systemd.services.prewarm-artwork = {
+    description = "Have Jellyfin resize title-page pictures before anyone opens the page";
+    after = [ "jellyfin.service" ];
+    serviceConfig = {
+      Type = "oneshot";
+      ExecStart = lib.getExe prewarmArtwork;
+      # JELLYFIN_TOKEN, shared with the subtitle jobs (subtitles.nix).
+      EnvironmentFile = config.sops.secrets."nas/opensubtitles-env".path;
+      # A whole library from nothing is about 1.4 s a picture, two per title.
+      TimeoutStartSec = "30m";
+      DynamicUser = true;
+      ProtectSystem = "strict";
+      ProtectHome = true;
+      PrivateTmp = true;
+      NoNewPrivileges = true;
+    };
+  };
+
+  systemd.timers.prewarm-artwork = {
+    description = "Look for title-page pictures to resize";
+    wantedBy = [ "timers.target" ];
+    timerConfig.OnCalendar = "hourly";
+  };
 
   #############################################################################
   # Cloudflare Tunnel "vibereel-web" (remotely managed)
