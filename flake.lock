@@ -159,11 +159,7 @@
         "treefmt-nix": "treefmt-nix"
       },
       "locked": {
-        "lastModified": 1798505565,
-        "narHash": "sha256-+7QtfayRoE9od9Tm9SKTAQ04iJqRfLQzSgJbs6l/Cxs=",
         "ref": "main",
-        "rev": "9b606391b2dc286f3e5ad110f0f0d8abcfd3a592",
-        "revCount": 517,
         "type": "git",
         "url": "file:///home/kirill/Documents/projects/kirifin"
       },
