@@ -20,6 +20,10 @@
 #
 # and, by hand, its record at Cloudflare (A, not proxied).
 #
+# A service that brings its own web server can't share port 443 with nginx. It
+# gets an address like .176 to itself (`nas.ownAddresses`, only Kirifin so far),
+# with a route to approve of its own.
+#
 # The ports `tailscale serve` publishes on nas.<tailnet>.ts.net (list: gatus.nix)
 # came first and stay. To an iPhone, a web app at its port and at its name are
 # two apps, each with its own sign-in and data.
@@ -34,7 +38,8 @@ let
   domain = "kirill.es";
   address = "192.168.0.176"; # outside AdGuard's DHCP pool
   cert = "names.${domain}"; # only what the certificate is called here
-  inherit (config.nas) names;
+  inherit (config.nas) names ownAddresses;
+  addresses = [ address ] ++ lib.attrValues ownAddresses;
 
   # What `tailscale serve` does at the ports. Host is the browser's: some
   # services answer only to names they know.
@@ -99,18 +104,27 @@ in
     );
   };
 
+  options.nas.ownAddresses = lib.mkOption {
+    default = { };
+    example = {
+      finance = "192.168.0.177";
+    };
+    description = "Names under ${domain} with an address and a web server of their own.";
+    type = lib.types.attrsOf lib.types.str;
+  };
+
   config = {
     # On the loopback: Linux answers for it on the LAN port all the same, and
     # enp2s0 (DNS, DHCP, the default route) is not touched. Not through
     # networking.interfaces.lo, which also rewrites udev, dhcpcd and the initrd.
     systemd.services.names-address = {
-      description = "${address}, the address of the names under ${domain}";
+      description = "The addresses of the names under ${domain}";
       wantedBy = [ "multi-user.target" ];
       serviceConfig = {
         Type = "oneshot";
         RemainAfterExit = true;
-        ExecStart = "${pkgs.iproute2}/bin/ip address replace ${address}/32 dev lo";
-        ExecStop = "${pkgs.iproute2}/bin/ip address del ${address}/32 dev lo";
+        ExecStart = map (a: "${pkgs.iproute2}/bin/ip address replace ${a}/32 dev lo") addresses;
+        ExecStop = map (a: "${pkgs.iproute2}/bin/ip address del ${a}/32 dev lo") addresses;
       };
     };
     # nginx doesn't start while an address it listens on is missing.
@@ -119,14 +133,16 @@ in
       after = [ "names-address.service" ];
     };
 
-    services.tailscale.extraSetFlags = [ "--advertise-routes=${address}/32" ];
+    services.tailscale.extraSetFlags = [
+      "--advertise-routes=${lib.concatMapStringsSep "," (a: "${a}/32") addresses}"
+    ];
 
     # Home DNS answers the names itself, so they work without internet too.
-    services.adguardhome.settings.filtering.rewrites = map (name: {
+    services.adguardhome.settings.filtering.rewrites = lib.mapAttrsToList (name: answer: {
       domain = "${name}.${domain}";
-      answer = address;
+      inherit answer;
       enabled = true;
-    }) (lib.attrNames names);
+    }) (lib.mapAttrs (_: _: address) names // ownAddresses);
 
     # One certificate for all, over DNS-01 as for vr.kirill.es (vibereel-web.nix,
     # which declares the token). Gatus watches it at amp.kirill.es.

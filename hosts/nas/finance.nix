@@ -10,6 +10,9 @@
 #
 { config, inputs, pkgs, ... }:
 let
+  # The desktop's address, see `web` below.
+  webAddress = "192.168.0.177";
+  namesCert = "names.kirill.es"; # *.kirill.es (names.nix)
   # Overridden at runtime by FINANCE_HOSTNAME / NTFY_BASE_URL (env beats the config
   # file in both apps). `.invalid` never resolves, so a missing override fails closed.
   placeholderHost = "hostname-from-sops.invalid";
@@ -58,6 +61,27 @@ in
     hostAlerts.enable = true;
     hostAlerts.tokenFile = config.sops.secrets."finance/ntfy-host-token".path;
     fints.productIdFile = config.sops.secrets."finance/fints-product-id".path;
+    # https://finance.kirill.es, for the desktop. Not through nginx like the other names:
+    # Kirifin has no login of its own, so whatever sits in front of it says who is asking, and
+    # nginx also fronts public things. A Caddy for this app alone does it, asks tailscaled who
+    # is behind the address, and takes packets from tailscale0 only: the home network gets no
+    # answer, nor does this box itself (so Gatus can't watch it; a failed unit alerts). The
+    # phone's app stays at the ts.net name.
+    web = {
+      enable = true;
+      hostname = "finance.kirill.es";
+      address = webAddress;
+      certificateDirectory = config.security.acme.certs.${namesCert}.directory;
+    };
+  };
+  nas.ownAddresses.finance = webAddress;
+  security.acme.certs.${namesCert}.reloadServices = [ "finance-caddy.service" ];
+  systemd.services.finance-caddy = {
+    wants = [ "names-address.service" ];
+    after = [
+      "names-address.service"
+      "acme-${namesCert}.service"
+    ];
   };
   # Read by PID 1 before the sandbox applies; no "-" prefix, so a missing file stops the
   # start instead of running with the placeholder.

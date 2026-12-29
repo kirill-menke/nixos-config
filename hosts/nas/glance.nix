@@ -149,7 +149,7 @@ in
                     {
                       title = "Apps";
                       links = [
-                        (link "Kirifin" "https://${host}" "mdi:finance")
+                        (link "Kirifin" "https://finance.kirill.es" "mdi:finance")
                         (link "T3 Code" "https://${host}:7443" "mdi:robot-outline")
                         (link "VibeTweet" "https://tweet.kirill.es" "mdi:message-text-outline")
                         (link "ntfy" "https://push.kirill.es" "di:ntfy")
