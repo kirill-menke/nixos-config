@@ -20,7 +20,7 @@
     inputs.disko.nixosModules.disko
 
     ./adguard.nix
-    ./auto-apply.nix
+    ./vibe-jobs.nix
     ./dns-fallback.nix
     ./backup.nix
     ./claude-usage.nix

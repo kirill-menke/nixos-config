@@ -4,7 +4,7 @@
 #
 # The plan (Max, kirill's login) has one weekly limit for everything that
 # runs on it: the agents on the PC, and this box's unattended jobs
-# (auto-apply's listings, profile-nightly, Paperless's titles). When the PC's
+# (vibe-jobs's listings, profile-nightly, Paperless's titles). When the PC's
 # sessions use it up, those jobs fail until the reset, so the start page
 # shows where it stands.
 #
@@ -18,7 +18,7 @@
 #                to the phone like every other one
 #
 # The same run notes how long Claude Code's own login still holds (`claude
-# auth status`): it ends after a fixed time, and auto-apply's and Paperless's
+# auth status`): it ends after a fixed time, and vibe-jobs's and Paperless's
 # `claude -p` calls then fail until someone logs in again.
 #
 # The PC's share arrives as pc.json in the same directory: this box cannot

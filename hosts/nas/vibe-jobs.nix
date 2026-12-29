@@ -1,9 +1,9 @@
 #
-# auto-apply: the job-search viewer and its application tracker, as a
+# vibe-jobs: the job-search viewer and its application tracker, as a
 # home-screen app on the phone.
 #
 # The viewer itself is not this file's: `serve.py` runs from kirill's checkout
-# (~/projects/auto-apply) as the user unit auto-apply-serve.service, which the
+# (~/projects/vibe-jobs) as the user unit vibe-jobs-serve.service, which the
 # repo's systemd/install.sh --serve installs, and answers plain HTTP on port
 # 8000 — reachable over the tailnet only, the firewall drops it on the LAN.
 #
@@ -35,8 +35,8 @@ in
   # Same pattern as radicale.nix; `off` on stop clears only this port. No
   # ordering on the viewer: it is a user unit, and the proxy answers 502
   # until it is up.
-  systemd.services.auto-apply-tailscale-serve = {
-    description = "Publish the auto-apply viewer on port ${toString httpsPort} via tailscale serve";
+  systemd.services.vibe-jobs-tailscale-serve = {
+    description = "Publish the vibe-jobs viewer on port ${toString httpsPort} via tailscale serve";
     after = [ "tailscaled.service" ];
     wants = [ "tailscaled.service" ];
     wantedBy = [ "multi-user.target" ];

@@ -37,7 +37,7 @@ let
   # Tailnet, via tailscale serve. Taken there: 443 = finance, 1443 = Glance,
   # 2443 = Immich, 3000 = AdGuard, 5443 = Radicale, 6443 = Vaultwarden,
   # 7443 = T3 Code, 8443 = ntfy, 9443 = vibereel-phone, 10443 = Paperless,
-  # 11443 = Memos, 12443 = auto-apply, 13443 = VibeAmp.
+  # 11443 = Memos, 12443 = vibe-jobs, 13443 = VibeAmp.
   httpsPort = 4443;
   ntfyPort = 2586; # loopback bridge to ntfy's unix socket
   ntfySocket = "/run/ntfy-sh/ntfy.sock";
@@ -245,7 +245,7 @@ let
           ];
         };
         # Claude Code's login on this box, which `claude -p` runs on
-        # (auto-apply, Paperless). It ends after a fixed time and nothing
+        # (vibe-jobs, Paperless). It ends after a fixed time and nothing
         # renews it. The second check fails 3 days ahead (LOGIN_WARN_DAYS in
         # claude-usage.py), so there is time for `claude auth login`; the
         # first one fails once it has ended.

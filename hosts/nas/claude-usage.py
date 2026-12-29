@@ -11,7 +11,7 @@ adds up what the clients logged since that window began:
   omp sessions       every assistant message carries its cost
                      (~/.omp/agent/sessions; here and, via pc.json, the PC's)
   Claude Code        each transcript ends with a cost-state line
-                     (~/.claude/projects; auto-apply's `claude -p` calls)
+                     (~/.claude/projects; vibe-jobs's `claude -p` calls)
 
 Costs are the API-price equivalents the clients compute, not money charged:
 the plan bills none of it. Paperless's bridge keeps no transcript, so its
@@ -23,7 +23,7 @@ A failed run writes {"ok": false, "error": ...} and exits 1; the Gatus check
 on usage.json requires `ok`, so the phone hears about that as well.
 
 collect also asks `claude auth status` for Claude Code's own login, the one
-auto-apply's and Paperless's `claude -p` calls run on. That login ends after
+vibe-jobs's and Paperless's `claude -p` calls run on. That login ends after
 a fixed time (28 days in November 2026) and nothing renews it: every call
 fails from then on, until someone runs `claude auth login` on this box. Two
 more Gatus checks read it: `login.lasting` turns false LOGIN_WARN_DAYS
@@ -52,7 +52,7 @@ LOGIN_WARN_DAYS = 3
 
 
 def project_of(folder):
-    """-Documents-projects-auto-apply -> auto-apply, -tmp -> tmp."""
+    """-Documents-projects-vibe-jobs -> vibe-jobs, -tmp -> tmp."""
     name = folder.strip("-") or "home"
     if "projects-" in name:
         name = name.split("projects-", 1)[1]
