@@ -136,6 +136,9 @@ in
     services.tailscale.extraSetFlags = [
       "--advertise-routes=${lib.concatMapStringsSep "," (a: "${a}/32") addresses}"
     ];
+    # nixpkgs runs these flags only when tailscaled starts, so a new address would
+    # wait for the next reboot. With the target, every switch applies them.
+    systemd.services.tailscaled-set.wantedBy = [ "multi-user.target" ];
 
     # Home DNS answers the names itself, so they work without internet too.
     services.adguardhome.settings.filtering.rewrites = lib.mapAttrsToList (name: answer: {
