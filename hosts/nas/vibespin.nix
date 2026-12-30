@@ -159,6 +159,14 @@ in
   };
   systemd.services.nginx.serviceConfig.Slice = "vibeamp.slice";
 
+  # Jellyfin, too, as far as that goes: it is swapped out only when nothing else can be.
+  # A page of songs took 70 ms longer after a quiet hour.
+  systemd.slices.jellyfin = {
+    description = "Jellyfin";
+    sliceConfig.MemoryLow = "1G";
+  };
+  systemd.services.jellyfin.serviceConfig.Slice = "jellyfin.slice";
+
   systemd.services.vibespin-claude = {
     description = "OpenAI-style bridge from spin-api and tweet-api to Claude Code";
     wantedBy = [ "multi-user.target" ];
