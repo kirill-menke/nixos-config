@@ -2,12 +2,12 @@
 # What the programs that the internet gets at can reach on this box, should
 # someone take one of them over.
 #
-# https://reel.kirill.es is open to everyone (vibereel-web.nix). Behind nginx's
-# gate stand Jellyfin and reel-api, which also open files that strangers made:
-# every download goes through ffmpeg. reel-api holds the keys of Sonarr and
-# Radarr, and those run whatever program one sets there, so they and the two
-# beside them are in here as well, with FlareSolverr, which opens any address
-# Prowlarr names.
+# https://reel.kirill.es and https://amp.kirill.es are open to everyone
+# (public.nix). Behind nginx's gate stand Jellyfin, reel-api and spin-api, which
+# also open files that strangers made: every download goes through ffmpeg. The
+# backends hold the keys of Sonarr, Radarr and Lidarr, and those run whatever
+# program one sets there, so they and Prowlarr are in here as well, with
+# FlareSolverr, which opens any address Prowlarr names.
 #
 #   Files    of the pool and of /var/lib only what each works with. The rest
 #            isn't forbidden but missing, or for the *arrs, who link files from
@@ -41,6 +41,7 @@ let
   lidarr = 8686;
   prowlarr = 9696;
   flaresolverr = 8191;
+  claude = 8793; # vibespin.nix
 
   calls = {
     jellyfin = [
@@ -56,6 +57,14 @@ let
         radarr
       ])
       qbittorrent
+    ];
+    # slskd it asks over a socket in /run/slskd.
+    spin-api = [
+      (local [
+        jellyfin
+        lidarr
+        claude
+      ])
     ];
     sonarr = [
       (local [ prowlarr ])
@@ -170,6 +179,7 @@ let
           "movies"
           "music/Library"
           "music/Music.Surround"
+          "music/Songs"
           "shows"
         ]
       );
@@ -188,6 +198,7 @@ let
     "flaresolverr"
     "prowlarr"
     "reel-api"
+    "spin-api"
   ];
 in
 {
@@ -243,6 +254,35 @@ in
         InaccessiblePaths = closed;
       };
     };
+
+    spin-api =
+      let
+        inherit (config.services.spin-api) soulseek;
+        added = [
+          soulseek.songs
+          soulseek.downloads
+        ];
+      in
+      {
+        unitConfig.RequiresMountsFor = added;
+        serviceConfig = {
+          TemporaryFileSystem = [
+            "/tank:ro"
+            "/var/lib:ro"
+          ];
+          BindPaths = added;
+          InaccessiblePaths = closed;
+          ProtectHostname = true;
+          ProtectProc = "invisible";
+          RemoveIPC = true;
+          RestrictSUIDSGID = true;
+          SystemCallErrorNumber = "EPERM";
+          SystemCallFilter = [
+            "@system-service"
+            "~@privileged"
+          ];
+        };
+      };
 
     sonarr = arr "sonarr" "shows";
     radarr = arr "radarr" "movies";

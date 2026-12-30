@@ -6,7 +6,7 @@
 #   https://amp.kirill.es/jf/  -> Jellyfin  127.0.0.1:8096
 #   https://amp.kirill.es/ml/  -> spin-api  127.0.0.1:8795
 #
-# At home, or anywhere on the tailnet (names.nix). The first address still
+# At home, on the tailnet (names.nix) and from the internet (public.nix). The first address still
 # serves the same app, through `tailscale serve`:
 # https://nas.<tailnet>.ts.net:13443. vibereel-phone.nix explains why nginx
 # serves the static part there.
@@ -84,6 +84,9 @@ let
   # events. In pieces of up to 64 KB, half the work of the usual 4 KB.
   streamed = ''
     proxy_buffering off;
+  ''
+  + streamedPieces;
+  streamedPieces = ''
     proxy_buffer_size 64k;
     proxy_buffers 4 64k;
   '';
@@ -96,11 +99,14 @@ let
     proxyPass = "http://jellyfin";
     extraConfig = forwarded + ''
       rewrite ^/jf(/.*) $1 break;
-      proxy_cache covers;
-      proxy_cache_key "$uri?$args $cover_accept";
-      proxy_ignore_headers Vary;
-    '';
+    ''
+    + keptCovers;
   };
+  keptCovers = ''
+    proxy_cache covers;
+    proxy_cache_key "$uri?$args $cover_accept";
+    proxy_ignore_headers Vary;
+  '';
 
   backends = covers // {
     "/jf/" = {
@@ -126,6 +132,20 @@ let
       extraConfig = forwarded + streamed;
     };
   };
+
+  server = logged + ''
+    # Smaller than gzip, in less time. phone/deploy.sh has packed the app's files
+    # already, as small as they get.
+    brotli on;
+    brotli_static on;
+    brotli_comp_level 4;
+    brotli_min_length 256;
+    brotli_types application/json application/vnd.apple.mpegurl text/css text/javascript;
+    # The app's line to its other players holds one connection for as long as it is
+    # open. A new one costs two rounds, after 1,000 pictures or an hour otherwise.
+    keepalive_requests 100000;
+    keepalive_time 1d;
+  '';
 
   # A log of its own, for how long answers took. <audio> and <img> send no headers, so
   # their addresses have the Jellyfin token in them: it is not written down.
@@ -234,19 +254,38 @@ in
   nas.names.amp = {
     root = "${root}/current";
     locations = staticLocations // backends;
-    extraConfig = logged + ''
-      # Smaller than gzip, in less time. phone/deploy.sh has packed the app's files
-      # already, as small as they get.
-      brotli on;
-      brotli_static on;
-      brotli_comp_level 4;
-      brotli_min_length 256;
-      brotli_types application/json application/vnd.apple.mpegurl text/css text/javascript;
-      # The app's line to its other players holds one connection for as long as it is
-      # open. A new one costs two rounds, after 1,000 pictures or an hour otherwise.
-      keepalive_requests 100000;
-      keepalive_time 1d;
+    extraConfig = server;
+  };
+
+  # From the internet (public.nix). At home the name has to stay the NAS's own
+  # address: the TV gets its songs through it.
+  nas.public.amp = {
+    root = "${root}/current";
+    locations = staticLocations;
+    backend = "http://spin-api";
+    # An import of lists or of a listening history.
+    maxBody = "32m";
+    calls = [
+      "(GET|HEAD) /(Items|Artists|Playlists|[Aa]udio)(/|$)"
+      "(GET|HEAD) /Users/(Me|[0-9a-f-]{32,36})$"
+      "POST /Sessions/(Logout|Playing(/Progress|/Stopped)?)$"
+      "(POST|DELETE) /UserFavoriteItems/[0-9a-f-]{32,36}$"
+      "POST /Playlists(/[0-9a-f-]{32,36}(/Items(/[0-9a-f-]+/Move/[0-9]+)?)?)?$"
+      "DELETE /Playlists/[0-9a-f-]{32,36}/Items$"
+      # A playlist is an item, too. The library's files Jellyfin can't delete
+      # (confine.nix).
+      "DELETE /Items/[0-9a-f-]{32,36}$"
+    ];
+    jellyfinConfig = ''
+      proxy_set_header Accept-Encoding "";
     '';
+    pictureConfig = keptCovers;
+    # Each list from a description is minutes of Claude. spin-api limits it per user.
+    backendConfig = streamedPieces + ''
+      limit_req zone=amp_prompts burst=3 nodelay;
+      limit_req_status 429;
+    '';
+    extraConfig = server;
   };
 
   systemd.tmpfiles.rules = [
@@ -281,6 +320,13 @@ in
         "" $http_accept;
         default "";
       }
+
+      # Lists from a description, asked for from outside (nas.public.amp above).
+      map "$request_method $uri" $amp_prompt_from {
+        default "";
+        "POST /ml/api/prompts" $signin_from;
+      }
+      limit_req_zone $amp_prompt_from zone=amp_prompts:1m rate=1r/m;
 
       # The address with *** for the token, or for what a sign-in by Quick Connect waits
       # with. Were there a second one, the address would end before it.

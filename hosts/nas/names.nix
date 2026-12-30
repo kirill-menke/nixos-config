@@ -5,8 +5,8 @@
 # box that exists only for them. At home every device reaches it. Elsewhere a
 # device on the tailnet does, through the route advertised below (approved once
 # in the admin console: Machines, nas, Edit subnet routes). From the internet
-# nobody does. Except reel: its public record is a Cloudflare tunnel, open to
-# everyone (vibereel-web.nix), and only home DNS says 192.168.0.176. Linux clients take the route only with `--accept-routes`.
+# nobody does. Except the names in public.nix: their public record is a Cloudflare
+# tunnel, open to everyone, and only home DNS says 192.168.0.176. Linux clients take the route only with `--accept-routes`.
 #
 # Not .175: a phone with Tailscale on sends everything for a routed address
 # through the tunnel, and .175 is also its DNS server at home. That would then

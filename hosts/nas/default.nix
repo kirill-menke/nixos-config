@@ -54,6 +54,7 @@
     ./vibereel-phone.nix
     ./vibereel-web.nix
     ./confine.nix
+    ./public.nix
     ./vibespin.nix
     ./vpn.nix
     ./wake-pc.nix
