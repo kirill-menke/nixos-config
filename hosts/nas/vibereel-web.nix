@@ -19,7 +19,12 @@
 #              the app knows whether to default to a capped bitrate
 #
 # Auth is Jellyfin's and reel-api's own (a token per request), exactly as on
-# the LAN ports that already exist; Access is an extra gate on the tunnel only.
+# the LAN ports that already exist. That isn't enough on the internet: Jellyfin
+# hands out films, subtitles and pictures to whoever knows an item's id. So the
+# tunnel's listener asks for a signed-in user's token before anything of
+# Jellyfin's but the sign-in itself, and lets through only what the app calls
+# (`outside` below). Managing the server is not part of that, not even for an
+# admin: that is for the home network and the tailnet.
 #
 # Deploys: vibe-reel's `web/deploy.sh` rsyncs releases/<stamp>/ and swaps the
 # `current` symlink, like the phone app (vibereel-phone.nix). Nothing is
@@ -111,6 +116,85 @@ let
     "/ml/" = mlProxy;
   };
 
+  # Jellyfin through the tunnel. Its paths ignore upper and lower case, so what
+  # isn't listed is refused, rather than the other way round.
+  forwarded = ''
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-For $remote_addr;
+    proxy_set_header X-Forwarded-Proto https;
+  '';
+  toJellyfin = proxyCommon + forwarded;
+  signedIn = ''
+    auth_request /_signed-in;
+    # With Jellyfin down the question fails, which nginx calls a 500. The app takes
+    # 502 for "server not reachable".
+    error_page 500 =502 @jellyfin-down;
+  '';
+  outside = {
+    "/jf/" = {
+      proxyPass = "http://jellyfin/";
+      extraConfig =
+        toJellyfin
+        + signedIn
+        + ''
+          if ($jf_allowed = 0) { return 403; }
+          if ($jf_token = "") { return 401; }
+          set $jf_ask $jf_token;
+          add_header Set-Cookie $jf_picture_cookie;
+        '';
+    };
+    # An <img> sends no token and has none in its address. It sends the cookie that
+    # the app's first answer above came with, which counts for nothing else.
+    "~ ^/jf/(Items/[0-9A-Fa-f-]+/Images/|UserImage$|System/Info/Public$)" = {
+      proxyPass = "http://jellyfin";
+      extraConfig =
+        toJellyfin
+        + signedIn
+        + ''
+          if ($request_method !~ ^(GET|HEAD)$) { return 403; }
+          if ($jf_picture_token = "") { return 401; }
+          set $jf_ask $jf_picture_token;
+          rewrite ^/jf(/.*) $1 break;
+        '';
+    };
+    # The one thing open to everyone. Slow enough that guessing gets nowhere: per
+    # address, and for all together, or many addresses would do. A lockout by
+    # account is no answer: a stranger could then lock the owner out.
+    "= /jf/Users/AuthenticateByName" = {
+      proxyPass = "http://jellyfin/Users/AuthenticateByName";
+      extraConfig = forwarded + ''
+        client_max_body_size 8k;
+        limit_except POST { deny all; }
+        limit_req zone=signin_each burst=5 nodelay;
+        limit_req zone=signin_all burst=20 nodelay;
+        limit_req_status 429;
+      '';
+    };
+    # A yes counts for a minute: 15 ms each, and a page asks for a hundred pictures.
+    # A no is not kept.
+    "= /_signed-in" = {
+      proxyPass = "http://jellyfin/Users/Me";
+      extraConfig = ''
+        internal;
+        proxy_method GET;
+        proxy_pass_request_body off;
+        proxy_pass_request_headers off;
+        proxy_set_header Content-Length "";
+        proxy_set_header Host $host;
+        proxy_set_header Authorization 'MediaBrowser Token="$jf_ask"';
+        proxy_connect_timeout 5s;
+        proxy_read_timeout 10s;
+        proxy_cache signins;
+        proxy_cache_key $jf_ask;
+        proxy_cache_methods GET HEAD;
+        proxy_cache_valid 200 1m;
+        proxy_cache_lock on;
+        proxy_ignore_headers Cache-Control Expires Set-Cookie Vary;
+      '';
+    };
+    "@jellyfin-down".return = "502";
+  };
+
   prewarmArtwork = pkgs.writers.writePython3Bin "prewarm-artwork" { flakeIgnore = [ "E501" ]; } (
     builtins.readFile ./prewarm-artwork.py
   );
@@ -172,6 +256,62 @@ in
       gzip_types application/vnd.apple.mpegurl;
     '';
 
+    # Who may ask what through the tunnel (`outside` above).
+    commonHttpConfig = ''
+      # The token as the app sends it: in a header, or in the address of a video, a
+      # subtitle or a preview picture.
+      map $http_authorization $jf_sent {
+        default "$arg_api_key$arg_apikey";
+        "~*[ ,]Token=\"([0-9a-z]+)\"" $1;
+      }
+      map $jf_sent $jf_token {
+        default "";
+        "~*^[0-9a-z]{16,128}$" $jf_sent;
+      }
+      map $cookie_vr_pictures $jf_cookie_token {
+        default "";
+        "~*^[0-9a-z]{16,128}$" $cookie_vr_pictures;
+      }
+      map $jf_token $jf_picture_token {
+        default $jf_token;
+        "" $jf_cookie_token;
+      }
+      # Only sent when the browser doesn't have it yet.
+      map "$cookie_vr_pictures:$jf_token" $jf_picture_cookie {
+        default "vr_pictures=$jf_token; Path=/jf/; Max-Age=31536000; Secure; HttpOnly; SameSite=Strict";
+        "~^(.+):\1$" "";
+      }
+
+      # What VibeReel calls. A new call in the app has to be added here, or it
+      # works at home and gets a 403 elsewhere.
+      map "$request_method $uri" $jf_allowed {
+        default 0;
+        "~^(GET|HEAD) /jf/(Items|Shows|[Vv]ideos|MediaSegments|Genres)(/|$)" 1;
+        "~^(GET|HEAD) /jf/UserItems/Resume$" 1;
+        "~^(GET|HEAD) /jf/Users/(Me|[0-9a-f-]{32,36})$" 1;
+        "~^POST /jf/Items/[0-9a-f-]{32,36}/PlaybackInfo$" 1;
+        "~^POST /jf/Sessions/(Logout|Playing(/Progress|/Stopped)?)$" 1;
+        "~^POST /jf/UserItems/[0-9a-f-]{32,36}/UserData$" 1;
+        "~^(POST|DELETE) /jf/UserPlayedItems/[0-9a-f-]{32,36}$" 1;
+        "~^DELETE /jf/Videos/ActiveEncodings$" 1;
+      }
+
+      # One household's IPv6 addresses count as one.
+      map $remote_addr $signin_from {
+        default $remote_addr;
+        "~^([0-9a-f]*:[0-9a-f]*:[0-9a-f]*:[0-9a-f]*):" $1;
+      }
+      limit_req_zone $signin_from zone=signin_each:1m rate=6r/m;
+      limit_req_zone $server_name zone=signin_all:64k rate=30r/m;
+    '';
+    proxyCachePath.signins = {
+      enable = true;
+      keysZoneName = "signins";
+      keysZoneSize = "1m";
+      inactive = "5m";
+      maxSize = "16m";
+    };
+
     # LAN: real certificate on the LAN address only. Not 0.0.0.0: tailscale
     # serve holds 443 on the tailnet addresses (finance.nix).
     virtualHosts.vibereel-web-lan = {
@@ -218,7 +358,7 @@ in
         set_real_ip_from 127.0.0.1;
         real_ip_header CF-Connecting-IP;
       '';
-      locations = locations "tunnel";
+      locations = locations "tunnel" // outside;
     };
   };
 
