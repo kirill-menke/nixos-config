@@ -43,6 +43,7 @@
     ./reap-stalled.nix
     ./scans.nix
     ./secrets.nix
+    ./slskd.nix
     ./snapshots.nix
     ./subtitles.nix
     ./syncthing.nix
