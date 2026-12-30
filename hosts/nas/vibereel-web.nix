@@ -1,17 +1,20 @@
 #
-# VibeReel web -- the desktop browser client, one origin with two ways in:
+# VibeReel at https://reel.kirill.es, one address for every device and with two
+# ways in:
 #
-#   outside home:  browser -> Cloudflare (proxied, cache bypass, Access)
+#   outside home:  browser -> Cloudflare (proxied)
 #                    -> tunnel "vibereel-web" -> cloudflared (this host)
 #                    -> nginx 127.0.0.1:8798 (plain http, loopback only)
 #
-#   at home:       AdGuard rewrites vr.kirill.es -> 192.168.0.175 (adguard.nix)
-#                    -> nginx 192.168.0.175:443, Let's Encrypt cert (DNS-01
-#                       via Cloudflare). Never leaves the LAN; no Access.
+#   at home:       the name's own address (names.nix). Never leaves the LAN.
 #
 # Both listeners serve the same thing:
 #
-#   /          the built app from /var/lib/vibereel-web/current (SPA fallback)
+#   /          the app: the phone's build (/var/lib/vibereel-phone/current) for
+#              iPhones and Android phones, the browser build
+#              (/var/lib/vibereel-web/current) for everything else, iPads and
+#              tablets included. By User-Agent, so an iPhone that asks for the
+#              desktop site gets it. (SPA fallback)
 #   /jf/       Jellyfin  127.0.0.1:8096, prefix stripped
 #   /ml/       reel-api  127.0.0.1:8790, prefix stripped, Host passed through
 #              (reel-api's Host/Origin guard: vr.kirill.es is in allowedHosts)
@@ -96,12 +99,16 @@ let
     '';
   };
 
-  locations = via: {
+  # $vibereel: which build this device gets (the map below).
+  builds = "/var/lib/$vibereel/current";
+
+  files = {
     "/" = {
       # Unknown paths fall back to the shell (client-side routing).
       tryFiles = "$uri $uri/ /index.html";
       extraConfig = ''
         add_header Cache-Control "no-cache" always;
+        add_header Vary User-Agent always;
       '';
     };
     # Vite's content-hashed bundles never change under one name.
@@ -111,6 +118,19 @@ let
         add_header Cache-Control "public, max-age=31536000, immutable"; # 200s only, not a 404
       '';
     };
+    # The phone's service worker, or the one that takes it off a browser that
+    # once got the phone's build (vibe-reel, web/sw.js).
+    "= /sw.js".extraConfig = ''
+      add_header Cache-Control "no-cache, no-store, must-revalidate" always;
+      add_header Vary User-Agent always;
+    '';
+    "= /manifest.webmanifest".extraConfig = ''
+      default_type application/manifest+json;
+      add_header Cache-Control "no-cache" always;
+    '';
+  };
+
+  locations = via: files // {
     "= /net.json" = netJson via;
     "/jf/" = jfProxy;
     "/ml/" = mlProxy;
@@ -258,6 +278,12 @@ in
 
     # Who may ask what through the tunnel (`outside` above).
     commonHttpConfig = ''
+      map $http_user_agent $vibereel {
+        default vibereel-web;
+        "~iPhone|iPod" vibereel-phone;
+        "~Android.*Mobile" vibereel-phone;
+      }
+
       # The token as the app sends it: in a header, or in the address of a video, a
       # subtitle or a preview picture.
       map $http_authorization $jf_sent {
@@ -342,6 +368,25 @@ in
     };
 
     # Tunnel: cloudflared connects here over loopback.
+    virtualHosts.vibereel-tunnel = {
+      serverName = "reel.kirill.es";
+      listen = [
+        {
+          addr = "127.0.0.1";
+          port = tunnelPort;
+        }
+      ];
+      root = builds;
+      # The client's address: as below. And Cloudflare keeps nothing: by itself it
+      # stores whatever ends in .js, .jpg or .mp4, for every device alike.
+      extraConfig = ''
+        set_real_ip_from 127.0.0.1;
+        real_ip_header CF-Connecting-IP;
+        add_header CDN-Cache-Control no-store always;
+        add_header_inherit merge;
+      '';
+      locations = locations "tunnel" // outside;
+    };
     virtualHosts.vibereel-web-tunnel = {
       serverName = domain;
       listen = [
@@ -359,6 +404,17 @@ in
         real_ip_header CF-Connecting-IP;
       '';
       locations = locations "tunnel" // outside;
+    };
+  };
+
+  nas.names.reel = {
+    root = builds;
+    locations = files // {
+      "= /net.json" = netJson "lan";
+    };
+    proxy = {
+      "/jf/" = 8096;
+      "/ml/" = 8790;
     };
   };
 

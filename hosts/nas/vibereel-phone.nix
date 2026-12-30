@@ -23,8 +23,9 @@
 # a release in without root: releases/<stamp>/ + an atomically swapped
 # `current` symlink, which nginx serves.
 #
-# The same app is at https://reel.kirill.es (names.nix), at home or anywhere on
-# the tailnet.
+# The same build is what a phone gets at https://reel.kirill.es (vibereel-web.nix).
+# This origin stays for the app installed from it: to an iPhone another address
+# is another app, with its own sign-in and downloads.
 #
 # LAN fallback: the same app plus /jf and /ml proxies on http://nas:8797.
 # Everything works there except the service worker (Safari only registers one
@@ -128,15 +129,6 @@ in
   };
 
   networking.firewall.allowedTCPPorts = [ lanPort ];
-
-  nas.names.reel = {
-    root = "${root}/current";
-    locations = staticLocations;
-    proxy = {
-      "/jf/" = 8096;
-      "/ml/" = 8790;
-    };
-  };
 
   # Applied idempotently on every start; `off` on stop clears only this port,
   # leaving finance (443) and ntfy (8443) alone.
