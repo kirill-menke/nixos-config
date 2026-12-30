@@ -242,6 +242,12 @@ in
             }
           ];
           rejectSSL = true;
+          # Goes for every name here: TLS looks for an earlier session before it knows
+          # which one is asked for. After more than five minutes there was none.
+          extraConfig = ''
+            ssl_session_cache shared:names:1m;
+            ssl_session_timeout 1d;
+          '';
         };
         # A name typed without https in some browsers.
         names-http = {
