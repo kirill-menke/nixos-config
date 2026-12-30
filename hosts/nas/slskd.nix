@@ -40,7 +40,6 @@ in
       transfers.download.slots = 4;
       flags = {
         no_logo = true;
-        no_share_scan = true;
         no_config_watch = true;
       };
     };
