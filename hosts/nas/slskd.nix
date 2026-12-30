@@ -5,7 +5,9 @@
 # It exits through ProtonVPN like qBittorrent (vpn.nix) and has no other way
 # out. It shares nothing, so it never uploads. Proton forwards one port and
 # qBittorrent has it: people who can't be reached themselves can't send us
-# anything, which cost nothing in the first tests (2026-12-30).
+# anything, which cost nothing in the first tests (2026-12-30). Nor did sharing
+# nothing: 42 people were asked with and without 75 free files on offer, and 35
+# to 37 of them sent either way (2026-12-31).
 #
 # Only spin-api talks to it, over a socket in /run/slskd that its group may
 # open. There is no web page and no login: the port slskd insists on is bound
@@ -56,7 +58,7 @@ in
       RuntimeDirectory = "slskd";
       RuntimeDirectoryMode = "0750";
       UMask = "0007"; # spin-api takes the songs out of the folder
-      MemoryMax = "1G";
+      MemoryMax = "512M"; # 420M at most with 13 searches at once; the NAS has 8 GB
       InaccessiblePaths = [ "-/tank" ];
     };
   };
