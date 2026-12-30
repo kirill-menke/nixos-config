@@ -52,6 +52,7 @@
     ./vaultwarden.nix
     ./vibereel-phone.nix
     ./vibereel-web.nix
+    ./confine.nix
     ./vibespin.nix
     ./vpn.nix
     ./wake-pc.nix

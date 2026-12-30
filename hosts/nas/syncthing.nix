@@ -104,5 +104,7 @@ in
 
   # Without the pool mounted Syncthing would see empty folders.
   systemd.services.syncthing.unitConfig.RequiresMountsFor = [ "/tank/data" ];
-  systemd.tmpfiles.rules = [ "d /tank/data/pc-documents 0750 kirill users -" ];
+  # For kirill alone: Sonarr, Radarr, Lidarr and qBittorrent are in `users` for
+  # the library's sake (arr.nix), and the files in here are readable for everyone.
+  systemd.tmpfiles.rules = [ "d /tank/data/pc-documents 0700 kirill users -" ];
 }
