@@ -24,9 +24,13 @@
 # vibe-amp's `phone/deploy.sh` rsyncs a release into ${root}/releases as
 # kirill and swaps `current`, without root.
 #
+# Covers: nginx keeps what Jellyfin made of them, and prewarm-covers.py asks for
+# every one in the apps' sizes before anybody does.
+#
 {
   inputs,
   config,
+  lib,
   pkgs,
   ...
 }:
@@ -84,7 +88,21 @@ let
     proxy_buffers 4 64k;
   '';
 
-  backends = {
+  # An address says which picture (`tag`), how large and in which format, so
+  # Jellyfin makes each once. Without a format it goes by Accept, which then counts
+  # as part of the address; without a tag Jellyfin allows nobody to keep it.
+  # No proxy_cache_lock: whoever comes second would wait for half a second.
+  covers."~ ^/jf/Items/[0-9a-f]+/Images/" = {
+    proxyPass = "http://jellyfin";
+    extraConfig = forwarded + ''
+      rewrite ^/jf(/.*) $1 break;
+      proxy_cache covers;
+      proxy_cache_key "$uri?$args $cover_accept";
+      proxy_ignore_headers Vary;
+    '';
+  };
+
+  backends = covers // {
     "/jf/" = {
       proxyPass = "http://jellyfin/";
       extraConfig = forwarded + ''
@@ -108,6 +126,10 @@ let
       extraConfig = forwarded + streamed;
     };
   };
+
+  prewarmCovers = pkgs.writers.writePython3Bin "prewarm-covers" { flakeIgnore = [ "E501" ]; } (
+    builtins.readFile ./prewarm-covers.py
+  );
 in
 {
   imports = [ inputs.spin-api.nixosModules.default ];
@@ -208,6 +230,22 @@ in
       servers."127.0.0.1:8096" = { };
       extraConfig = "keepalive 32;";
     };
+    # In /var/cache/nginx, on the NVMe. prewarm-covers asks for each every day, so
+    # only those go that are nobody's cover any more.
+    proxyCachePath.covers = {
+      enable = true;
+      keysZoneName = "covers";
+      keysZoneSize = "4m";
+      inactive = "30d";
+      maxSize = "2g";
+    };
+    commonHttpConfig = ''
+      map $arg_format $cover_accept {
+        "" $http_accept;
+        default "";
+      }
+    '';
+
     virtualHosts.vibespin-phone = {
       listen = [
         {
@@ -216,8 +254,37 @@ in
         }
       ];
       root = "${root}/current";
-      locations = staticLocations;
+      locations = staticLocations // covers; # prewarm-covers fills the cache through here
     };
+  };
+
+  systemd.services.prewarm-covers = {
+    description = "Have every cover made in the sizes VibeAmp shows before anyone opens a page";
+    after = [
+      "jellyfin.service"
+      "nginx.service"
+    ];
+    environment.NGINX_URL = "http://127.0.0.1:${toString staticPort}";
+    serviceConfig = {
+      Type = "oneshot";
+      ExecStart = lib.getExe prewarmCovers;
+      # JELLYFIN_TOKEN, shared with the subtitle jobs (subtitles.nix).
+      EnvironmentFile = config.sops.secrets."nas/opensubtitles-env".path;
+      StateDirectory = "prewarm-covers";
+      # The whole library from nothing: 5,000 pictures.
+      TimeoutStartSec = "1h";
+      DynamicUser = true;
+      ProtectSystem = "strict";
+      ProtectHome = true;
+      PrivateTmp = true;
+      NoNewPrivileges = true;
+    };
+  };
+
+  systemd.timers.prewarm-covers = {
+    description = "Look for covers to make";
+    wantedBy = [ "timers.target" ];
+    timerConfig.OnCalendar = "*:5/15";
   };
 
   systemd.services.vibespin-tailscale-serve = {
