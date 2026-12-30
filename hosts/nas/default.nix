@@ -105,6 +105,37 @@
     memoryPercent = 50;
   };
 
+  # Second line, for what zram can't absorb: on 2026-12-30 a 4K conversion plus
+  # nix evaluations froze the box for an hour. The kernel's own OOM killer never
+  # acted, and systemd-oomd watches no slice here. earlyoom ends one process when
+  # less than 10 % of RAM and less than 30 % of swap are free (SIGKILL at half of
+  # that). The swap limit is loose because zram often sits 3/4 full while the box
+  # is fine, and near the end it can't shrink pages fast enough to fill up.
+  # The names are what /proc/<pid>/comm shows: cut to 15 characters, and with a
+  # leading dot for programs nixpkgs wraps (.postgres-wrapp).
+  services.earlyoom = {
+    enable = true;
+    freeMemThreshold = 10;
+    freeMemKillThreshold = 5;
+    freeSwapThreshold = 30;
+    freeSwapKillThreshold = 15;
+    extraArgs = [
+      # By size: by oom_score, small jobs with a high OOMScoreAdjust would go
+      # first and free nothing.
+      "--sort-by-rss"
+      # Work that can be run again.
+      "--prefer"
+      "^(ffmpeg|nix|cargo|rustc|cc1|cc1plus|chrome|chromium)$"
+      # The way in, the LAN's DNS and DHCP, and the databases.
+      "--avoid"
+      "^(AdGuardHome|dnsmasq|dhcpcd|\\.?sshd.*|\\.?tailscaled.*|systemd.*|dbus.*|nginx|\\.?postgres.*|redis.*|cloud-hyperviso)$"
+    ];
+  };
+
+  # Last resort: systemd feeds the chipset's watchdog; when it can't for two
+  # minutes, the hardware resets the box, as holding the power button would.
+  systemd.settings.Manager.RuntimeWatchdogSec = "2min";
+
   #############################################################################
   # ZFS
   #############################################################################
