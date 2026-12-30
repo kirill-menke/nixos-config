@@ -65,6 +65,49 @@ let
       add_header Cache-Control "no-cache" always;
     '';
   };
+
+  # What a proxied request takes along. Replaces what the client sent.
+  forwarded = ''
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-For $remote_addr;
+    proxy_set_header X-Forwarded-Proto https;
+    proxy_request_buffering off;
+    proxy_read_timeout 1h;
+    client_max_body_size 0;
+  '';
+
+  # Passed on as it arrives: sound, songs that are still being fetched, lines of
+  # events. In pieces of up to 64 KB, half the work of the usual 4 KB.
+  streamed = ''
+    proxy_buffering off;
+    proxy_buffer_size 64k;
+    proxy_buffers 4 64k;
+  '';
+
+  backends = {
+    "/jf/" = {
+      proxyPass = "http://jellyfin/";
+      extraConfig = forwarded + ''
+        # Jellyfin packs its answers 4 KB at a time, each for itself: 127 KB for a page
+        # of 100 songs, which nginx gets down to 30 KB.
+        proxy_set_header Accept-Encoding "";
+      '';
+    };
+    # Files of the library, lists and pieces of what Jellyfin converts.
+    "~ ^/jf/(Audio|Videos)/" = {
+      proxyPass = "http://jellyfin";
+      extraConfig =
+        forwarded
+        + streamed
+        + ''
+          rewrite ^/jf(/.*) $1 break;
+        '';
+    };
+    "/ml/" = {
+      proxyPass = "http://127.0.0.1:${toString apiPort}/";
+      extraConfig = forwarded + streamed;
+    };
+  };
 in
 {
   imports = [ inputs.spin-api.nixosModules.default ];
@@ -137,11 +180,20 @@ in
 
   nas.names.amp = {
     root = "${root}/current";
-    locations = staticLocations;
-    proxy = {
-      "/jf/" = 8096;
-      "/ml/" = apiPort;
-    };
+    locations = staticLocations // backends;
+    extraConfig = ''
+      # Smaller than gzip, in less time. phone/deploy.sh has packed the app's files
+      # already, as small as they get.
+      brotli on;
+      brotli_static on;
+      brotli_comp_level 4;
+      brotli_min_length 256;
+      brotli_types application/json application/vnd.apple.mpegurl text/css text/javascript;
+      # The app's line to its other players holds one connection for as long as it is
+      # open. A new one costs two rounds, after 1,000 pictures or an hour otherwise.
+      keepalive_requests 100000;
+      keepalive_time 1d;
+    '';
   };
 
   systemd.tmpfiles.rules = [
@@ -149,15 +201,23 @@ in
     "d ${root}/releases 0755 kirill users -"
   ];
 
-  services.nginx.virtualHosts.vibespin-phone = {
-    listen = [
-      {
-        addr = "127.0.0.1";
-        port = staticPort;
-      }
-    ];
-    root = "${root}/current";
-    locations = staticLocations;
+  services.nginx = {
+    additionalModules = [ pkgs.nginxModules.brotli ];
+    # Connections stay open between requests.
+    upstreams.jellyfin = {
+      servers."127.0.0.1:8096" = { };
+      extraConfig = "keepalive 32;";
+    };
+    virtualHosts.vibespin-phone = {
+      listen = [
+        {
+          addr = "127.0.0.1";
+          port = staticPort;
+        }
+      ];
+      root = "${root}/current";
+      locations = staticLocations;
+    };
   };
 
   systemd.services.vibespin-tailscale-serve = {

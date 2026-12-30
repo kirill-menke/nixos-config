@@ -94,6 +94,11 @@ in
             default = { };
             description = "nginx locations besides `proxy`.";
           };
+          extraConfig = lib.mkOption {
+            type = lib.types.lines;
+            default = "";
+            description = "More of what goes into the name's nginx server.";
+          };
           tailnetOnly = lib.mkOption {
             type = lib.types.bool;
             default = false;
@@ -222,10 +227,12 @@ in
           locations = service.locations // lib.mapAttrs proxyTo service.proxy;
           # A tailnet device arrives with its tailnet address; tailscaled drops
           # such addresses from anywhere but the tunnel.
-          extraConfig = lib.optionalString service.tailnetOnly ''
-            allow 100.64.0.0/10;
-            deny all;
-          '';
+          extraConfig =
+            lib.optionalString service.tailnetOnly ''
+              allow 100.64.0.0/10;
+              deny all;
+            ''
+            + service.extraConfig;
         }
       ) names
       // {
