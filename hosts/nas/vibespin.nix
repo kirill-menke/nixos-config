@@ -293,6 +293,9 @@ in
       log_format vibeamp '$remote_addr - $remote_user [$time_local] "$request_method $logged_uri $server_protocol" '
                          '$status $body_bytes_sent "-" "$http_user_agent" '
                          'took=$request_time began=$upstream_header_time done=$upstream_response_time cache=$upstream_cache_status';
+      # Everyone's log, not only VibeAmp's: the addresses of films have the token in
+      # them, too (vibereel-web.nix).
+      access_log /var/log/nginx/access.log vibeamp;
     '';
 
     virtualHosts.vibespin-phone = {
