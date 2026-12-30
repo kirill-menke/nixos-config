@@ -17,7 +17,7 @@
 #              desktop site gets it. (SPA fallback)
 #   /jf/       Jellyfin  127.0.0.1:8096, prefix stripped
 #   /ml/       reel-api  127.0.0.1:8790, prefix stripped, Host passed through
-#              (reel-api's Host/Origin guard: vr.kirill.es is in allowedHosts)
+#              (reel-api's Host/Origin guard: the name is in its allowedHosts)
 #   /net.json  {"via":"lan"} or {"via":"tunnel"}, answered by nginx itself, so
 #              the app knows whether to default to a capped bitrate
 #
@@ -35,10 +35,10 @@
 #
 # Secrets, secrets/vibereel-web.yaml (sops, same recipients as the others):
 #   cloudflare-dns-token  API token "nas-acme-vr": Zone Read + DNS Write on
-#                         kirill.es only (lego's DNS-01; names.nix uses it for
-#                         *.kirill.es). Not the admin token.
+#                         kirill.es only (lego's DNS-01 for *.kirill.es,
+#                         names.nix). Not the admin token.
 #   tunnel-token          the remotely-managed tunnel's run token. Ingress
-#                         (vr.kirill.es -> http://127.0.0.1:8798) lives in the
+#                         (reel.kirill.es -> http://127.0.0.1:8798) lives in the
 #                         Cloudflare dashboard/API, not here.
 #
 # Not the kirill.es microVMs (kirill-es.nix): those tunnels are walled off from
@@ -53,11 +53,9 @@
   ...
 }:
 let
-  domain = "vr.kirill.es";
+  domain = "reel.kirill.es";
   root = "/var/lib/vibereel-web";
-  # The static LAN address (adguard.nix pins enp2s0).
-  lanIf = "enp2s0";
-  lanAddr = (lib.head config.networking.interfaces.${lanIf}.ipv4.addresses).address;
+  lanIf = "enp2s0"; # adguard.nix
   tunnelPort = 8798; # loopback only; the tunnel's ingress points here
 
   netJson = via: {
@@ -228,31 +226,12 @@ in
     "vibereel-web/cloudflare-dns-token" = {
       sopsFile = ../../secrets/vibereel-web.yaml;
       key = "cloudflare-dns-token";
-      # root 0400 is enough: acme hands it over via LoadCredential.
+      # root 0400 is enough: acme hands it over via LoadCredential (names.nix).
     };
     "vibereel-web/tunnel-token" = {
       sopsFile = ../../secrets/vibereel-web.yaml;
       key = "tunnel-token";
       restartUnits = [ "cloudflared-vibereel-web.service" ];
-    };
-  };
-
-  #############################################################################
-  # Certificate (DNS-01, so nothing has to be reachable from the internet)
-  #############################################################################
-
-  security.acme = {
-    acceptTerms = true;
-    defaults.email = "kirill.menke@outlook.de";
-    certs.${domain} = {
-      dnsProvider = "cloudflare";
-      # Ask Cloudflare directly whether the TXT record is visible, rather than
-      # whatever the host's resolvers cache.
-      dnsResolver = "1.1.1.1:53";
-      # lego reads CF_DNS_API_TOKEN_FILE; the module loads it as a credential.
-      credentialFiles.CF_DNS_API_TOKEN_FILE =
-        config.sops.secrets."vibereel-web/cloudflare-dns-token".path;
-      group = "nginx";
     };
   };
 
@@ -338,38 +317,9 @@ in
       maxSize = "16m";
     };
 
-    # LAN: real certificate on the LAN address only. Not 0.0.0.0: tailscale
-    # serve holds 443 on the tailnet addresses (finance.nix).
-    virtualHosts.vibereel-web-lan = {
-      serverName = domain;
-      listen = [
-        {
-          addr = lanAddr;
-          port = 443;
-          ssl = true;
-        }
-      ];
-      onlySSL = true;
-      useACMEHost = domain;
-      root = "${root}/current";
-      locations = locations "lan";
-    };
-
-    # LAN plain http: only a redirect (a typed "vr.kirill.es" in some browsers).
-    virtualHosts.vibereel-web-lan-http = {
-      serverName = domain;
-      listen = [
-        {
-          addr = lanAddr;
-          port = 80;
-        }
-      ];
-      locations."/".return = "301 https://${domain}$request_uri";
-    };
-
     # Tunnel: cloudflared connects here over loopback.
     virtualHosts.vibereel-tunnel = {
-      serverName = "reel.kirill.es";
+      serverName = domain;
       listen = [
         {
           addr = "127.0.0.1";
@@ -377,31 +327,18 @@ in
         }
       ];
       root = builds;
-      # The client's address: as below. And Cloudflare keeps nothing: by itself it
-      # stores whatever ends in .js, .jpg or .mp4, for every device alike.
+      # Only cloudflared reaches this port, and Cloudflare's edge overwrites
+      # CF-Connecting-IP, so the client address in logs and X-Forwarded-For is the
+      # real one rather than 127.0.0.1. The edge also takes plain http, and a
+      # password must not travel like that. It keeps nothing: by itself it stores
+      # whatever ends in .js, .jpg or .mp4, for every device alike.
       extraConfig = ''
         set_real_ip_from 127.0.0.1;
         real_ip_header CF-Connecting-IP;
+        if ($http_x_forwarded_proto = "http") { return 301 https://${domain}$request_uri; }
+        add_header Strict-Transport-Security "max-age=31536000" always;
         add_header CDN-Cache-Control no-store always;
         add_header_inherit merge;
-      '';
-      locations = locations "tunnel" // outside;
-    };
-    virtualHosts.vibereel-web-tunnel = {
-      serverName = domain;
-      listen = [
-        {
-          addr = "127.0.0.1";
-          port = tunnelPort;
-        }
-      ];
-      root = "${root}/current";
-      # Only cloudflared reaches this port, and Cloudflare's edge overwrites
-      # CF-Connecting-IP, so the client address in logs and X-Forwarded-For
-      # is the real one rather than 127.0.0.1.
-      extraConfig = ''
-        set_real_ip_from 127.0.0.1;
-        real_ip_header CF-Connecting-IP;
       '';
       locations = locations "tunnel" // outside;
     };
@@ -418,7 +355,7 @@ in
     };
   };
 
-  # 80/443 on the LAN interface only (nginx binds the LAN address anyway).
+  # The names' ports, for the home network.
   networking.firewall.interfaces.${lanIf}.allowedTCPPorts = [
     80
     443

@@ -207,15 +207,14 @@ let
         url = "https://kirill.es/";
         conditions = ok ++ [ certOk ];
       };
-      # From outside, Cloudflare Access answers first (302 to its login), so
-      # the tunnel is checked on its own and the site the way the LAN sees it:
-      # AdGuard rewrites the name to this box's nginx.
-      "vr.kirill.es" = {
-        url = "https://vr.kirill.es/";
+      # The way the LAN sees it: AdGuard rewrites the name to this box's nginx.
+      # The tunnel is checked on its own.
+      "reel.kirill.es" = {
+        url = "https://reel.kirill.es/";
         client.dns-resolver = "udp://${lan}:53";
         conditions = ok ++ [ certOk ];
       };
-      "Cloudflare tunnel (vr.kirill.es)" = {
+      "Cloudflare tunnel (reel.kirill.es)" = {
         url = local "20241/ready";
         conditions = ok ++ [ "[BODY].readyConnections > 0" ];
       };

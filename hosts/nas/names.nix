@@ -5,7 +5,8 @@
 # box that exists only for them. At home every device reaches it. Elsewhere a
 # device on the tailnet does, through the route advertised below (approved once
 # in the admin console: Machines, nas, Edit subnet routes). From the internet
-# nobody does. Linux clients take the route only with `--accept-routes`.
+# nobody does. Except reel: its public record is a Cloudflare tunnel, open to
+# everyone (vibereel-web.nix), and only home DNS says 192.168.0.176. Linux clients take the route only with `--accept-routes`.
 #
 # Not .175: a phone with Tailscale on sends everything for a routed address
 # through the tunnel, and .175 is also its DNS server at home. That would then
@@ -197,16 +198,20 @@ in
       enabled = true;
     }) (lib.mapAttrs (_: _: address) names // ownAddresses);
 
-    # One certificate for all, over DNS-01 as for vr.kirill.es (vibereel-web.nix,
-    # which declares the token). Gatus watches it at amp.kirill.es.
+    # One certificate for all, over DNS-01, so nothing has to be reachable from the
+    # internet. vibereel-web.nix declares the token. Gatus watches it at amp.kirill.es.
+    security.acme.acceptTerms = true;
+    security.acme.defaults.email = "kirill.menke@outlook.de";
     security.acme.certs.${cert} = {
       domain = "*.${domain}";
-      inherit (config.security.acme.certs."vr.${domain}")
-        dnsProvider
-        dnsResolver
-        credentialFiles
-        group
-        ;
+      dnsProvider = "cloudflare";
+      # Ask Cloudflare directly whether the TXT record is visible, rather than
+      # whatever the host's resolvers cache.
+      dnsResolver = "1.1.1.1:53";
+      # lego reads CF_DNS_API_TOKEN_FILE; the module loads it as a credential.
+      credentialFiles.CF_DNS_API_TOKEN_FILE =
+        config.sops.secrets."vibereel-web/cloudflare-dns-token".path;
+      group = "nginx";
     };
 
     services.nginx.virtualHosts =

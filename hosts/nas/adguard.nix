@@ -175,16 +175,6 @@ in
       filtering = {
         protection_enabled = true;
         filtering_enabled = true;
-        # VibeReel web (vibereel-web.nix): at home, straight to nginx on the
-        # LAN address instead of out through Cloudflare and the tunnel. AAAA
-        # for the name answers empty, so no client picks Cloudflare's v6.
-        rewrites = [
-          {
-            domain = "vr.kirill.es";
-            answer = nasAddr;
-            enabled = true;
-          }
-        ];
       };
 
       filters = [
