@@ -321,7 +321,7 @@ in
       # JELLYFIN_TOKEN, shared with the subtitle jobs (subtitles.nix).
       EnvironmentFile = config.sops.secrets."nas/opensubtitles-env".path;
       StateDirectory = "prewarm-covers";
-      # The whole library from nothing: 5,000 pictures.
+      # The whole library from nothing: 5,600 pictures.
       TimeoutStartSec = "1h";
       DynamicUser = true;
       ProtectSystem = "strict";

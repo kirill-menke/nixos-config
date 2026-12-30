@@ -26,25 +26,39 @@ ASKED = os.path.join(os.environ["STATE_DIRECTORY"], "asked.json")
 # Slower than this, one was made and not just read.
 MADE_SECONDS = 0.05
 
+# What the apps show: covers of albums, or of the few songs that have one of their own.
 # vibe-amp: imageUrl() in phone/src/lib/items.js. The parameters in this order, as the
-# address is what nginx knows a picture by.
-PHONE = {"MusicAlbum": (160, 320, 640, 1080, 1440), "MusicArtist": (160, 320, 640, 1080), "Playlist": (160, 320)}
-# vibe-amp: imageOf() in src/lib/spin.js with the sizes of src/lib/musicmeta.js, the
-# player's (1080), Home's (1280) and the artist pages' (1280).
+# address is what nginx knows a picture by. 1440 is for a PC with a dense screen.
+PHONE = {
+    "MusicAlbum": (160, 320, 640, 1080, 1440),
+    "Audio": (160, 320, 640, 1080, 1440),
+    "MusicArtist": (160, 320, 640, 1080),
+    "Playlist": (160, 320, 640),
+}
+# vibe-amp: imageOf() in src/lib/spin.js with the sizes of src/lib/musicmeta.js, the mini
+# bar's (80), the idle screen's (420), the player's (1080) and Home's (1280).
+COVER = [(px, 90) for px in (64, 72, 80, 236, 300, 420, 440, 1280)] + [(1080, 95)]
 TV = {
-    "MusicAlbum": [(px, 90) for px in (64, 72, 80, 236, 300, 320, 440, 1280)] + [(1080, 95)],
+    "MusicAlbum": COVER,
+    "Audio": COVER,
     "MusicArtist": [(180, 90)],
     "Playlist": [(64, 90), (380, 90), (440, 90)],
 }
 
 
-def addresses(kind, picture, tag):
-    for px in PHONE[kind]:
-        yield f"{NGINX}/jf{picture}?" + urllib.parse.urlencode({"tag": tag, "fillWidth": px, "fillHeight": px, "quality": 88, "format": "Webp"})
-    for px, quality in TV[kind]:
-        yield f"{JELLYFIN}{picture}?" + urllib.parse.urlencode({"tag": tag, "fillWidth": px, "fillHeight": px, "quality": quality})
-    if kind == "MusicArtist":
-        yield f"{JELLYFIN}{picture}?" + urllib.parse.urlencode({"tag": tag, "maxWidth": 1280, "quality": 90})
+def addresses(item):
+    kind, images = item["Type"], f"/Items/{item['Id']}/Images"
+    tag, backdrop = item["ImageTags"].get("Primary"), item.get("BackdropImageTags")
+    if tag:
+        for px in PHONE[kind]:
+            yield f"{NGINX}/jf{images}/Primary?" + urllib.parse.urlencode({"tag": tag, "fillWidth": px, "fillHeight": px, "quality": 88, "format": "Webp"})
+        for px, quality in TV[kind]:
+            yield f"{JELLYFIN}{images}/Primary?" + urllib.parse.urlencode({"tag": tag, "fillWidth": px, "fillHeight": px, "quality": quality})
+    # behind an artist's name on the TV: backdropOf() in src/lib/pages.js
+    if kind == "MusicArtist" and backdrop:
+        yield f"{JELLYFIN}{images}/Backdrop?" + urllib.parse.urlencode({"tag": backdrop[0], "maxWidth": 1920, "quality": 90})
+    elif kind == "MusicArtist":
+        yield f"{JELLYFIN}{images}/Primary?" + urllib.parse.urlencode({"tag": tag, "maxWidth": 1280, "quality": 90})
 
 
 def get(address, headers):
@@ -54,7 +68,7 @@ def get(address, headers):
 
 def main():
     items = json.loads(get(
-        f"{JELLYFIN}/Items?" + urllib.parse.urlencode({"Recursive": "true", "IncludeItemTypes": ",".join(PHONE), "EnableImageTypes": "Primary"}),
+        f"{JELLYFIN}/Items?" + urllib.parse.urlencode({"Recursive": "true", "IncludeItemTypes": ",".join(PHONE), "ImageTypes": "Primary,Backdrop", "EnableImageTypes": "Primary,Backdrop"}),
         {"Authorization": f'MediaBrowser Token="{TOKEN}"'},
     ))["Items"]
     try:
@@ -65,14 +79,12 @@ def main():
     today = datetime.date.today().isoformat()
     asked, made, failed = {}, 0, 0
     for item in items:
-        if not (tag := item.get("ImageTags", {}).get("Primary")):
-            continue
-        key = f"{item['Id']} {tag}"
+        key = " ".join([item["Id"], *item["ImageTags"].values(), *item.get("BackdropImageTags", [])])
         asked[key] = before.get(key)
         if asked[key] == today:
             continue
         try:
-            for address in addresses(item["Type"], f"/Items/{item['Id']}/Images/Primary", tag):
+            for address in addresses(item):
                 start = time.monotonic()
                 get(address, {"Accept": "image/webp"})  # the TV gets WebP, too
                 made += time.monotonic() - start > MADE_SECONDS
