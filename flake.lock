@@ -384,8 +384,8 @@
         ]
       },
       "locked": {
-        "lastModified": 1798647501,
-        "narHash": "sha256-hm8EZgcyezDoKKzK6sx9Zq5pGEKHnjZWAzuFyr5s+F0=",
+        "lastModified": 1798652253,
+        "narHash": "sha256-n1tveuLBv7J+TU9JXG+Y9k4ybBQFxd++FcB3GzLaYGU=",
         "path": "/home/kirill/Documents/projects/vibe-amp/backend",
         "type": "path"
       },
