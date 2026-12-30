@@ -145,6 +145,20 @@ in
     promptModel = "claude"; # not a name the bridge knows: CLAUDE_MODEL below
   };
 
+  # What a tap waits for stays in memory and is served first, whatever else the box is
+  # at. Its memory is full and so is its swap: after a quiet hour Home had to be
+  # unpacked before it was sent, some 45 ms. A slice of their own because nothing below
+  # system.slice can be protected.
+  systemd.slices.vibeamp = {
+    description = "nginx and spin-api";
+    sliceConfig = {
+      MemoryMin = "400M";
+      MemorySwapMax = 0;
+      CPUWeight = 1000; # they work for milliseconds, others for hours
+    };
+  };
+  systemd.services.nginx.serviceConfig.Slice = "vibeamp.slice";
+
   systemd.services.vibespin-claude = {
     description = "OpenAI-style bridge from spin-api and tweet-api to Claude Code";
     wantedBy = [ "multi-user.target" ];
@@ -197,7 +211,10 @@ in
   };
   systemd.services.spin-api = {
     environment.TZ = "Europe/Berlin"; # the NAS is on UTC, but a day of listening ends at midnight here
-    serviceConfig.EnvironmentFile = [ config.sops.templates."spin-api-hosts.env".path ];
+    serviceConfig = {
+      EnvironmentFile = [ config.sops.templates."spin-api-hosts.env".path ];
+      Slice = "vibeamp.slice";
+    };
   };
 
   nas.names.amp = {
