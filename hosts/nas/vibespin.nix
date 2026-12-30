@@ -122,7 +122,7 @@ let
         '';
     };
     "/ml/" = {
-      proxyPass = "http://127.0.0.1:${toString apiPort}/";
+      proxyPass = "http://spin-api/";
       extraConfig = forwarded + streamed;
     };
   };
@@ -251,9 +251,15 @@ in
   services.nginx = {
     additionalModules = [ pkgs.nginxModules.brotli ];
     # Connections stay open between requests.
-    upstreams.jellyfin = {
-      servers."127.0.0.1:8096" = { };
-      extraConfig = "keepalive 32;";
+    upstreams = {
+      jellyfin = {
+        servers."127.0.0.1:8096" = { };
+        extraConfig = "keepalive 32;";
+      };
+      spin-api = {
+        servers."127.0.0.1:${toString apiPort}" = { };
+        extraConfig = "keepalive 32;";
+      };
     };
     # In /var/cache/nginx, on the NVMe. prewarm-covers asks for each every day, so
     # only those go that are nobody's cover any more.
