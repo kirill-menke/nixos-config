@@ -262,14 +262,18 @@ in
           soulseek.songs
           soulseek.downloads
         ];
+        # Songs are joined and converted from the files (runs.py), which it can't
+        # get to in another way: it may not call itself.
+        library = "${mediaRoot}/music";
       in
       {
-        unitConfig.RequiresMountsFor = added;
+        unitConfig.RequiresMountsFor = added ++ [ library ];
         serviceConfig = {
           TemporaryFileSystem = [
             "/tank:ro"
             "/var/lib:ro"
           ];
+          BindReadOnlyPaths = [ library ];
           BindPaths = added;
           InaccessiblePaths = closed;
           ProtectHostname = true;
