@@ -4,11 +4,14 @@ playlists (spin-api), and Tweet's briefing, explaining and translating (tweet-ap
 They post /v1/chat/completions with a JSON schema as `response_format`. This runs
 `claude -p` with that schema as --json-schema, on the Claude plan kirill is logged into, and
 returns the structured output as the message's text. What the user typed or strangers wrote is
-untrusted: the model gets no tools, no settings and an empty directory, and `@some/file` in a
+untrusted: the model gets no tools (but see below), no settings and an empty directory, and `@some/file` in a
 prompt means nothing (the unit in vibespin.nix turns that off and hides the files). Streaming
 is not supported.
 
-`model` may be haiku, sonnet or opus; any other name means CLAUDE_MODEL. A message's content
+`model` may be one of MODELS; any other name means CLAUDE_MODEL. `reasoning_effort` is passed
+on as --effort. With `web_search_options` (OpenAI's name for it; what is in it is ignored) Claude
+may search the web. It still can't open an address, so no prompt can send anything to a server
+of its author's choice. A message's content
 is a string, or a list of {"type": "text"} and {"type": "image_url"} parts with the picture
 as a data: URL.
 
@@ -26,9 +29,10 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 PORT = int(os.environ["PORT"])
 CLAUDE_MODEL = os.environ["CLAUDE_MODEL"]
-MODELS = ("haiku", "sonnet", "opus")
+MODELS = ("haiku", "sonnet", "opus", "claude-opus-5-6")
+EFFORTS = ("low", "medium", "high", "xhigh", "max")
 CLAUDE_TIMEOUT = 120
-LONG_TIMEOUT = 240  # for a prompt of more than
+LONG_TIMEOUT = 240  # with a web search, or for a prompt of more than
 LONG = 20_000  # characters
 WAITING = 3
 TURN = 45  # seconds a request waits for the others
@@ -62,13 +66,15 @@ def pictures_of(message):
     return pictures
 
 
-def run_claude(model, system, prompt, pictures, schema):
-    timeout = LONG_TIMEOUT if len(prompt) > LONG else CLAUDE_TIMEOUT
+def run_claude(model, effort, web, system, prompt, pictures, schema):
+    timeout = LONG_TIMEOUT if web or len(prompt) > LONG else CLAUDE_TIMEOUT
+    tools = "WebSearch" if web else ""
     command = [
         "claude", "-p",
         "--model", model,
         "--output-format", "json",
-        "--tools", "",
+        "--tools", tools,
+        "--allowedTools", tools,
         "--strict-mcp-config",
         "--setting-sources", "",
         "--disable-slash-commands",
@@ -76,6 +82,8 @@ def run_claude(model, system, prompt, pictures, schema):
         "--system-prompt", system,
         "--json-schema", json.dumps(schema),
     ]
+    if effort:
+        command += ["--effort", effort]
     if pictures:  # they only go in as a stream of messages, and then the answer comes as one, too
         command[command.index("json")] = "stream-json"
         command += ["--input-format", "stream-json", "--verbose"]
@@ -114,11 +122,15 @@ def completion(body):
     model = body.get("model")
     if model not in MODELS:
         model = CLAUDE_MODEL
+    effort = body.get("reasoning_effort")
+    if effort not in (None, *EFFORTS):
+        raise RuntimeError(f"no such effort: {effort}")
+    web = "web_search_options" in body
     if not running.acquire(timeout=TURN):
         raise Busy
     try:
         started = time.monotonic()
-        result = run_claude(model, system, prompt, pictures, schema)
+        result = run_claude(model, effort, web, system, prompt, pictures, schema)
         took, usage = time.monotonic() - started, result.get("usage", {})
         read = sum(usage.get(k, 0) for k in ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens"))
         # never what was asked for: only that something was

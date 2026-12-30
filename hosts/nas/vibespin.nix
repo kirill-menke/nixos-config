@@ -186,7 +186,7 @@ in
     };
     serviceConfig = {
       ExecStart = "${claudeBridge}/bin/vibespin-claude";
-      User = "kirill"; # his Claude login; `claude` runs without tools
+      User = "kirill"; # his Claude login; `claude` can at most search the web
       RuntimeDirectory = "vibespin-claude"; # the empty working directory
       Restart = "always";
       RestartSec = 10;
