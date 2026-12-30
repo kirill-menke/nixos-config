@@ -127,6 +127,12 @@ let
     };
   };
 
+  # A log of its own, for how long answers took. <audio> and <img> send no headers, so
+  # their addresses have the Jellyfin token in them: it is not written down.
+  logged = ''
+    access_log /var/log/nginx/vibeamp.log vibeamp;
+  '';
+
   prewarmCovers = pkgs.writers.writePython3Bin "prewarm-covers" { flakeIgnore = [ "E501" ]; } (
     builtins.readFile ./prewarm-covers.py
   );
@@ -228,7 +234,7 @@ in
   nas.names.amp = {
     root = "${root}/current";
     locations = staticLocations // backends;
-    extraConfig = ''
+    extraConfig = logged + ''
       # Smaller than gzip, in less time. phone/deploy.sh has packed the app's files
       # already, as small as they get.
       brotli on;
@@ -275,6 +281,18 @@ in
         "" $http_accept;
         default "";
       }
+
+      # The address with *** for the token, or for what a sign-in by Quick Connect waits
+      # with. Were there a second one, the address would end before it.
+      map $request_uri $logged_uri {
+        default $request_uri;
+        "~*^(.*?[?&](?:api_?key|secret)=)[^&]*((?:&(?!api_?key=|secret=)[^&]*)*)" "$1***$2";
+      }
+      # As usual, then in seconds: until all was sent, until the server behind began to
+      # answer and until it was done; and whether the cache had it.
+      log_format vibeamp '$remote_addr - $remote_user [$time_local] "$request_method $logged_uri $server_protocol" '
+                         '$status $body_bytes_sent "-" "$http_user_agent" '
+                         'took=$request_time began=$upstream_header_time done=$upstream_response_time cache=$upstream_cache_status';
     '';
 
     virtualHosts.vibespin-phone = {
@@ -286,6 +304,7 @@ in
       ];
       root = "${root}/current";
       locations = staticLocations // covers; # prewarm-covers fills the cache through here
+      extraConfig = logged;
     };
   };
 
