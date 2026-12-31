@@ -453,11 +453,11 @@
       },
       "locked": {
         "dir": "backend",
-        "lastModified": 1798661187,
-        "narHash": "sha256-1quGOGwaNa/F41fZvnuGThbK0vX5KtVowk5pFPBoPd4=",
+        "lastModified": 1798678940,
+        "narHash": "sha256-eFp3FLsHAw+7T4DwPJ0yB24uVS8q9xDS12OOVqqg0cg=",
         "ref": "main",
-        "rev": "586a4814759f8b488bdc62f022d4d1fc8afd7612",
-        "revCount": 28,
+        "rev": "3b31f731d7ea0042cc6b4e562b97eccfce472272",
+        "revCount": 33,
         "type": "git",
         "url": "file:///home/kirill/Documents/projects/vibe-tweet"
       },
